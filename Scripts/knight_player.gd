@@ -25,6 +25,7 @@ const ANIMATIONS := {
 
 @export_range(0, 2, 1) var player_slot := 0
 @export_range(0, 2, 1) var character_variant := 0
+@export_range(1, 200, 1) var max_health := 100
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
@@ -38,12 +39,15 @@ var _is_dead := false
 var _attack_time_left := 0.0
 var _joypad_device := -1
 var _joypad_center := 0.0
+var _pending_joypad_just_pressed: Array[int] = []
+var _joypad_just_pressed: Array[int] = []
 
 
 func _ready() -> void:
 	add_to_group("players")
 	_configure_inputs()
 	_build_animations()
+	health = max_health
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	_select_joypad()
 	sprite.animation_finished.connect(_on_animation_finished)
@@ -53,6 +57,9 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	_joypad_just_pressed = _pending_joypad_just_pressed.duplicate()
+	_pending_joypad_just_pressed.clear()
+
 	if is_on_floor():
 		_jumps_used = 0
 	else:
@@ -65,7 +72,7 @@ func _physics_process(delta: float) -> void:
 		if _attack_time_left <= 0.0:
 			_set_attack_enabled(false)
 
-	if Input.is_action_just_pressed(_action("revive")) and _is_dead:
+	if _action_just_pressed("revive") and _is_dead:
 		revive()
 		return
 
@@ -84,15 +91,15 @@ func _physics_process(delta: float) -> void:
 		attack_hitbox.position.x = ATTACK_REACH * facing
 
 	if not _action_locked:
-		if Input.is_action_just_pressed(_action("death_test")):
+		if _action_just_pressed("death_test"):
 			die()
-		elif Input.is_action_just_pressed(_action("hurt_test")):
+		elif _action_just_pressed("hurt_test"):
 			_play_locked_animation(&"hurt")
-		elif Input.is_action_just_pressed(_action("attack_1")):
+		elif _action_just_pressed("attack_1"):
 			_start_attack(&"attack_1")
-		elif Input.is_action_just_pressed(_action("attack_2")):
+		elif _action_just_pressed("attack_2"):
 			_start_attack(&"attack_2")
-		elif Input.is_action_just_pressed(_action("attack_3")):
+		elif _action_just_pressed("attack_3"):
 			_start_attack(&"attack_3")
 
 	if _action_locked:
@@ -100,20 +107,20 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-	var wants_run := Input.is_action_pressed(_action("run"))
+	var wants_run := _action_pressed("run")
 	var speed := RUN_SPEED if wants_run else MOVE_SPEED
 	velocity.x = move_direction * speed
 
-	if Input.is_action_just_pressed(_action("jump")) and (
+	if _action_just_pressed("jump") and (
 		is_on_floor() or _jumps_used == 1
 	) and _jumps_used < MAX_JUMPS:
 		_jumps_used += 1
 		velocity.y = JUMP_VELOCITY
 		_play_animation(&"jump", true)
-	elif Input.is_action_pressed(_action("defend")):
+	elif _action_pressed("defend"):
 		velocity.x = 0.0
 		_play_animation(&"defend")
-	elif Input.is_action_pressed(_action("protect")):
+	elif _action_pressed("protect"):
 		velocity.x = 0.0
 		_play_animation(&"protect")
 	elif not is_on_floor():
@@ -152,14 +159,14 @@ func die() -> void:
 func revive() -> void:
 	_is_dead = false
 	_action_locked = false
-	health = 100
+	health = max_health
 	velocity = Vector2.ZERO
 	_play_animation(&"idle")
 
 
 func _start_attack(animation_name: StringName) -> void:
 	var move_direction := Input.get_axis(_action("move_left"), _action("move_right"))
-	var wants_run := Input.is_action_pressed(_action("run"))
+	var wants_run := _action_pressed("run")
 	var chosen_animation := &"run_attack" if animation_name == &"attack_1" and wants_run and move_direction != 0.0 else animation_name
 	_action_locked = true
 	_attack_time_left = 0.22
@@ -206,28 +213,71 @@ func _action(action_name: String) -> StringName:
 
 
 func _get_joystick_direction() -> float:
-	var connected_joypads := Input.get_connected_joypads()
-	if connected_joypads.is_empty():
-		_joypad_device = -1
+	if _joypad_device < 0:
 		return 0.0
-	if not connected_joypads.has(_joypad_device):
-		_select_joypad()
 	var axis_value := Input.get_joy_axis(_joypad_device, JOY_AXIS_LEFT_X) - _joypad_center
-	return axis_value if absf(axis_value) >= MOVE_DEADZONE else 0.0
+	if Input.is_joy_button_pressed(_joypad_device, JOY_BUTTON_DPAD_LEFT):
+		axis_value -= 1.0
+	if Input.is_joy_button_pressed(_joypad_device, JOY_BUTTON_DPAD_RIGHT):
+		axis_value += 1.0
+	return clampf(axis_value, -1.0, 1.0) if absf(axis_value) >= MOVE_DEADZONE else 0.0
 
 
 func _select_joypad() -> void:
 	var connected_joypads := Input.get_connected_joypads()
-	if connected_joypads.is_empty():
+	if player_slot >= connected_joypads.size():
 		_joypad_device = -1
 		_joypad_center = 0.0
 		return
-	_joypad_device = connected_joypads[0]
+	_joypad_device = connected_joypads[player_slot]
 	_joypad_center = Input.get_joy_axis(_joypad_device, JOY_AXIS_LEFT_X)
 
 
 func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
 	_select_joypad()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.device == _joypad_device and event.pressed:
+		if not _pending_joypad_just_pressed.has(event.button_index):
+			_pending_joypad_just_pressed.append(event.button_index)
+
+
+func _action_just_pressed(action_name: String) -> bool:
+	if Input.is_action_just_pressed(_action(action_name)):
+		return true
+	var button := _joypad_button_for_action(action_name)
+	return _joypad_device >= 0 and button >= 0 and _joypad_just_pressed.has(button)
+
+
+func _action_pressed(action_name: String) -> bool:
+	if Input.is_action_pressed(_action(action_name)):
+		return true
+	var button := _joypad_button_for_action(action_name)
+	return _joypad_device >= 0 and button >= 0 and Input.is_joy_button_pressed(_joypad_device, button)
+
+
+func _joypad_button_for_action(action_name: String) -> int:
+	match action_name:
+		"move_up":
+			return JOY_BUTTON_DPAD_UP
+		"move_down":
+			return JOY_BUTTON_DPAD_DOWN
+		"jump":
+			return JOY_BUTTON_A
+		"run":
+			return JOY_BUTTON_LEFT_STICK
+		"attack_1":
+			return JOY_BUTTON_X
+		"attack_2":
+			return JOY_BUTTON_Y
+		"attack_3":
+			return JOY_BUTTON_B
+		"defend":
+			return JOY_BUTTON_LEFT_SHOULDER
+		"protect":
+			return JOY_BUTTON_RIGHT_SHOULDER
+	return -1
 
 
 func _build_animations() -> void:
@@ -346,26 +396,6 @@ func _configure_inputs() -> void:
 			var key_event := InputEventKey.new()
 			key_event.keycode = keycode
 			_add_event_once(action, key_event)
-
-	_add_joypad_button(_action("move_left"), JOY_BUTTON_DPAD_LEFT)
-	_add_joypad_button(_action("move_right"), JOY_BUTTON_DPAD_RIGHT)
-	_add_joypad_button(_action("move_up"), JOY_BUTTON_DPAD_UP)
-	_add_joypad_button(_action("move_down"), JOY_BUTTON_DPAD_DOWN)
-	_add_joypad_button(_action("jump"), JOY_BUTTON_A)
-	_add_joypad_button(_action("run"), JOY_BUTTON_LEFT_STICK)
-	_add_joypad_button(_action("attack_1"), JOY_BUTTON_X)
-	_add_joypad_button(_action("attack_2"), JOY_BUTTON_Y)
-	_add_joypad_button(_action("attack_3"), JOY_BUTTON_B)
-	_add_joypad_button(_action("defend"), JOY_BUTTON_LEFT_SHOULDER)
-	_add_joypad_button(_action("protect"), JOY_BUTTON_RIGHT_SHOULDER)
-
-
-func _add_joypad_button(action: StringName, button: JoyButton) -> void:
-	var event := InputEventJoypadButton.new()
-	event.device = -1
-	event.button_index = button
-	_add_event_once(action, event)
-
 
 func _add_event_once(action: StringName, event: InputEvent) -> void:
 	if not InputMap.action_has_event(action, event):
