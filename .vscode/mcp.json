@@ -1,0 +1,14 @@
+{
+  "servers": {
+    "godot": {
+      "type": "stdio",
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": [
+        "C:\\Users\\Admin\\Documents\\godot-mcp\\build\\index.js"
+      ],
+      "env": {
+        "GODOT_PATH": "C:\\Users\\Admin\\Documents\\Godot_v4.8-stable_win64.exe\\Godot_v4.8-stable_win64.exe"
+      }
+    }
+  }
+}
