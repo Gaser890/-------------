@@ -25,18 +25,21 @@ const ANIMATIONS := {
 
 @export_range(0, 2, 1) var player_slot := 0
 @export_range(0, 2, 1) var character_variant := 0
-@export_range(1, 200, 1) var max_health := 100
+@export_range(1, 3, 1) var max_health := 3
+
+signal health_changed(current_health: int, maximum_health: int)
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
 
 var facing := 1.0
-var health := 100
+var health := 3
 var _jumps_used := 0
 var _action_locked := false
 var _is_dead := false
 var _attack_time_left := 0.0
+var _damage_cooldown := 0.0
 var _joypad_device := -1
 var _joypad_center := 0.0
 var _pending_joypad_just_pressed: Array[int] = []
@@ -48,6 +51,7 @@ func _ready() -> void:
 	_configure_inputs()
 	_build_animations()
 	health = max_health
+	health_changed.emit(health, max_health)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	_select_joypad()
 	sprite.animation_finished.connect(_on_animation_finished)
@@ -59,6 +63,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_joypad_just_pressed = _pending_joypad_just_pressed.duplicate()
 	_pending_joypad_just_pressed.clear()
+	_damage_cooldown = maxf(_damage_cooldown - delta, 0.0)
 
 	if is_on_floor():
 		_jumps_used = 0
@@ -94,7 +99,7 @@ func _physics_process(delta: float) -> void:
 		if _action_just_pressed("death_test"):
 			die()
 		elif _action_just_pressed("hurt_test"):
-			_play_locked_animation(&"hurt")
+			take_damage(1)
 		elif _action_just_pressed("attack_1"):
 			_start_attack(&"attack_1")
 		elif _action_just_pressed("attack_2"):
@@ -137,9 +142,11 @@ func _physics_process(delta: float) -> void:
 
 
 func take_damage(amount: int) -> void:
-	if _is_dead or amount <= 0:
+	if _is_dead or amount <= 0 or _damage_cooldown > 0.0:
 		return
 	health = maxi(health - amount, 0)
+	_damage_cooldown = 0.8
+	health_changed.emit(health, max_health)
 	if health == 0:
 		die()
 	else:
@@ -160,6 +167,8 @@ func revive() -> void:
 	_is_dead = false
 	_action_locked = false
 	health = max_health
+	_damage_cooldown = 0.0
+	health_changed.emit(health, max_health)
 	velocity = Vector2.ZERO
 	_play_animation(&"idle")
 
@@ -201,7 +210,7 @@ func _on_attack_hitbox_body_entered(body: Node2D) -> void:
 	if body == self or body.is_in_group("players"):
 		return
 	if body.has_method("take_damage"):
-		body.take_damage(10)
+		body.take_damage(1)
 
 
 func _set_attack_enabled(enabled: bool) -> void:

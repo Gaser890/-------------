@@ -23,6 +23,7 @@ window/stretch/aspect="expand"
 [gui]
 
 common/auto_focus_strategy=1
+theme/custom="res://Assets/Fonts/pixelify_sans_theme.tres"
 
 [input_devices]
 
