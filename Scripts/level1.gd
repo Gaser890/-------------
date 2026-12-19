@@ -33,7 +33,7 @@ const ENEMY_ENCOUNTERS: Array[Dictionary] = [
 	},
 	{
 		"trigger_x": 2300.0,
-		"kind": WOLVRINE_ENEMY,
+		"kind": WIZARD_ENEMY,
 		"variant": 2,
 		"x": 3100.0,
 	},
@@ -465,8 +465,10 @@ func _update_camera(_delta: float) -> void:
 	if players.is_empty():
 		return
 
-	var players_center := _get_players_bounds(players).get_center()
-	game_camera.position = Vector2(players_center.x, camera_vertical_position)
+	var leading_player_x := -INF
+	for player in players:
+		leading_player_x = maxf(leading_player_x, player.global_position.x)
+	game_camera.position = Vector2(leading_player_x, camera_vertical_position)
 
 
 func _set_camera_limits() -> void:
@@ -507,13 +509,6 @@ func _get_players() -> Array[Node2D]:
 		if node is Node2D:
 			players.append(node)
 	return players
-
-
-func _get_players_bounds(players: Array[Node2D]) -> Rect2:
-	var bounds := Rect2(players[0].position, Vector2.ZERO)
-	for player in players:
-		bounds = bounds.expand(player.position)
-	return bounds
 
 
 func _add_map_collisions() -> void:

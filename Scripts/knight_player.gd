@@ -27,6 +27,20 @@ const ANIMATIONS := {
 	"jump": {"sheet": "Jump", "frames": 6, "speed": 9.0, "loop": false},
 	"protect": {"sheet": "Protect", "frames": 1, "speed": 1.0, "loop": true},
 }
+const LIGHTNING_MAGE_ANIMATIONS := {
+	"idle": {"sheet": "Idle", "frames": 7, "speed": 6.0, "loop": true, "frame_width": 128},
+	"walk": {"sheet": "Walk", "frames": 7, "speed": 9.0, "loop": true, "align_x": true, "frame_width": 128},
+	"run": {"sheet": "Run", "frames": 8, "speed": 12.0, "loop": true, "align_x": true, "frame_width": 128},
+	"run_attack": {"sheet": "Attack_1", "frames": 10, "speed": 10.0, "loop": false, "frame_width": 128},
+	"attack_1": {"sheet": "Attack_1", "frames": 10, "speed": 10.0, "loop": false, "frame_width": 128},
+	"attack_2": {"sheet": "Attack_2", "frames": 4, "speed": 10.0, "loop": false, "frame_width": 128},
+	"attack_3": {"sheet": "Attack_2", "frames": 4, "speed": 10.0, "loop": false, "frame_width": 128},
+	"dead": {"sheet": "Dead", "frames": 5, "speed": 8.0, "loop": false, "frame_width": 128},
+	"defend": {"sheet": "Idle", "frames": 7, "speed": 8.0, "loop": true, "frame_width": 128},
+	"hurt": {"sheet": "Hurt", "frames": 3, "speed": 8.0, "loop": false, "frame_width": 128},
+	"jump": {"sheet": "Jump", "frames": 8, "speed": 9.0, "loop": false, "frame_width": 128},
+	"protect": {"sheet": "Idle", "frames": 7, "speed": 1.0, "loop": true, "frame_width": 128},
+}
 
 @export_range(0, 2, 1) var player_slot := 0
 @export_range(0, 2, 1) var character_variant := 0
@@ -59,6 +73,8 @@ func _ready() -> void:
 	add_to_group("players")
 	_configure_inputs()
 	_build_animations()
+	if character_variant == 2:
+		sprite.position.y = -64.0
 	health = _maximum_health_units()
 	health_changed.emit(health, _maximum_health_units())
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
@@ -359,11 +375,11 @@ func _build_animations() -> void:
 	sprite_frames.remove_animation(&"default")
 
 	for animation_name in ANIMATIONS:
-		var definition: Dictionary = ANIMATIONS[animation_name]
-		var sheet_path := "res://The knight/Knight_%d/%s.png" % [character_variant + 1, definition["sheet"]]
+		var definition: Dictionary = _animation_definition(animation_name)
+		var sheet_path := "res://%s/%s.png" % [_character_folder(), definition["sheet"]]
 		var sheet := load(sheet_path) as Texture2D
 		if sheet == null:
-			push_error("Missing knight animation sheet: %s" % sheet_path)
+			push_error("Missing player animation sheet: %s" % sheet_path)
 			continue
 
 		sprite_frames.add_animation(StringName(animation_name))
@@ -372,9 +388,20 @@ func _build_animations() -> void:
 		var frame_count: int = definition["frames"]
 		var sheet_image := sheet.get_image()
 		if sheet_image == null:
-			push_error("Could not read knight animation sheet: %s" % sheet_path)
+			push_error("Could not read player animation sheet: %s" % sheet_path)
 			continue
-		var frame_boundaries := _get_frame_boundaries(sheet_image, frame_count, sheet_path)
+		var frame_boundaries: Array[int]
+		var fixed_frame_width: int = definition.get("frame_width", 0)
+		if fixed_frame_width > 0:
+			if sheet.get_width() % fixed_frame_width != 0:
+				push_error("Player animation width is not divisible by its frame width: %s" % sheet_path)
+				continue
+			frame_count = int(float(sheet.get_width()) / float(fixed_frame_width))
+			frame_boundaries.resize(frame_count + 1)
+			for frame_index in range(frame_count + 1):
+				frame_boundaries[frame_index] = frame_index * fixed_frame_width
+		else:
+			frame_boundaries = _get_frame_boundaries(sheet_image, frame_count, sheet_path)
 		for frame_index in range(frame_count):
 			var frame_left := frame_boundaries[frame_index]
 			var frame_right := frame_boundaries[frame_index + 1]
@@ -398,6 +425,18 @@ func _build_animations() -> void:
 			sprite_frames.add_frame(StringName(animation_name), atlas_frame)
 
 	sprite.sprite_frames = sprite_frames
+
+
+func _animation_definition(animation_name: StringName) -> Dictionary:
+	if character_variant == 2:
+		return LIGHTNING_MAGE_ANIMATIONS[animation_name]
+	return ANIMATIONS[animation_name]
+
+
+func _character_folder() -> String:
+	if character_variant == 2:
+		return "Wizard/Lightning Mage"
+	return "The knight/Knight_%d" % [character_variant + 1]
 
 
 func _get_frame_boundaries(image: Image, frame_count: int, sheet_path: String) -> Array[int]:
