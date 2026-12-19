@@ -8024,6 +8024,20 @@ sources/1 = SubResource("TileSetAtlasSource_c5erv")
 [sub_resource type="RectangleShape2D" id="FloorShape"]
 size = Vector2(4096, 96)
 
+[sub_resource type="RectangleShape2D" id="Level1TransitionShape"]
+size = Vector2(96, 180)
+
+[sub_resource type="GDScript" id="Level1TransitionScript"]
+script/source = "extends Area2D
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group(\"players\"):
+		get_tree().root.set_meta(\"level1_player_count\", int(get_parent().get(\"player_count\")))
+		get_tree().change_scene_to_file(\"res://Scenes/level2.tscn\")"
+
 [node name="Node2D" type="Node2D" unique_id=692951027]
 script = ExtResource("3_level")
 
@@ -8051,3 +8065,12 @@ position = Vector2(1832, 64)
 shape = SubResource("FloorShape")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1107123699]
+
+[node name="Level1ToLevel2" type="Area2D" parent="." unique_id=188728145]
+position = Vector2(3760, 510)
+collision_layer = 0
+collision_mask = 2
+script = SubResource("Level1TransitionScript")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level1ToLevel2" unique_id=188728146]
+shape = SubResource("Level1TransitionShape")

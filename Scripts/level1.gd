@@ -13,6 +13,7 @@ const SPIKE_DAMAGE := 1
 const SPIKE_DAMAGE_INTERVAL_BY_DIFFICULTY: Array[float] = [1.2, 0.9, 0.6]
 const SPIKE_TILE_SOURCE_ID := 1
 const SPIKE_TILE_ATLAS_COORDS: Array[Vector2i] = [Vector2i(2, 19), Vector2i(3, 19)]
+const LEVEL_2_BANNER_DURATION := 1.0
 const WOLVRINE_ENEMY := 0
 const WIZARD_ENEMY := 1
 const INITIAL_ENEMY: Dictionary = {
@@ -45,6 +46,7 @@ const TOTAL_ENEMY_COUNT := 4
 
 @export_range(1, 3, 1) var player_count := 1
 @export_enum("Easy", "Normal", "Hard") var difficulty := 1
+@export_range(1, 2, 1) var level_number := 1
 
 @onready var map_layer: TileMapLayer = $TileMapLayer
 @onready var floor_collision: CollisionShape2D = $WorldFloor/CollisionShape2D
@@ -62,15 +64,22 @@ var _player_down_labels: Dictionary = {}
 var _next_enemy_encounter := 0
 var _defeated_enemy_count := 0
 var _win_message_shown := false
+var _level2_transition_shown := false
 
 
 func _ready() -> void:
 	_prepare_heart_textures()
 	_add_map_collisions()
 	_create_spike_hazard()
+	if level_number == 2:
+		var root := get_tree().root
+		if root.has_meta("level1_player_count"):
+			player_count = int(root.get_meta("level1_player_count"))
 	_spawn_players()
 	_setup_camera()
 	_spawn_enemy(INITIAL_ENEMY)
+	if level_number == 2:
+		_show_level_2_banner()
 
 
 func _process(delta: float) -> void:
@@ -111,6 +120,8 @@ func _spawn_enemy(enemy_data: Dictionary) -> void:
 	)
 	enemy.connect("died", _on_enemy_died)
 	enemy.position = Vector2(spawn_x, 584.0)
+	if level_number == 2:
+		_configure_level2_enemy_visual(enemy)
 	add_child(enemy)
 
 
@@ -118,7 +129,10 @@ func _on_enemy_died(world_position: Vector2) -> void:
 	_defeated_enemy_count += 1
 	call_deferred("_spawn_health_pickup", world_position)
 	if _defeated_enemy_count >= TOTAL_ENEMY_COUNT:
-		_show_win_message()
+		if level_number == 2:
+			_show_win_message()
+		else:
+			_show_level2_transition()
 
 
 func _spawn_health_pickup(world_position: Vector2) -> void:
@@ -148,6 +162,56 @@ func _show_win_message() -> void:
 	label.add_theme_constant_override("outline_size", 6)
 	center.add_child(label)
 	_get_or_create_hud().add_child(center)
+
+
+func _show_level2_transition() -> void:
+	if _level2_transition_shown:
+		return
+	_level2_transition_shown = true
+
+	var center := CenterContainer.new()
+	center.name = "Level2Transition"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var button := Button.new()
+	button.text = "Level 2 →"
+	button.custom_minimum_size = Vector2(220.0, 72.0)
+	button.add_theme_font_size_override("font_size", 42)
+	button.pressed.connect(_change_to_level2)
+	center.add_child(button)
+	_get_or_create_hud().add_child(center)
+
+
+func _change_to_level2() -> void:
+	get_tree().root.set_meta("level1_player_count", player_count)
+	get_tree().change_scene_to_file("res://Scenes/level2.tscn")
+
+
+func _show_level_2_banner() -> void:
+	var center := CenterContainer.new()
+	center.name = "Level2Banner"
+	center.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	center.offset_top = 54.0
+	center.offset_bottom = 112.0
+	var label := Label.new()
+	label.text = "Level 2"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 44)
+	label.add_theme_color_override("font_color", Color("#ffd06a"))
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 5)
+	center.add_child(label)
+	_get_or_create_hud().add_child(center)
+	get_tree().create_timer(LEVEL_2_BANNER_DURATION).timeout.connect(center.queue_free)
+
+
+func _configure_level2_enemy_visual(enemy: CharacterBody2D) -> void:
+	var enemy_sprite := enemy.get_node("AnimatedSprite2D") as AnimatedSprite2D
+	if enemy_sprite == null:
+		push_error("Level 2 enemy sprite is missing.")
+		return
+	enemy_sprite.scale = Vector2(1.35, 1.35)
+	enemy_sprite.position.y = -70.0
 
 
 func _find_safe_enemy_spawn_x(requested_x: float) -> float:
