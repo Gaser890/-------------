@@ -1,0 +1,22 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://Scripts/enemy_projectile.gd" id="1_projectile"]
+
+[sub_resource type="CircleShape2D" id="Circle_projectile"]
+radius = 11.0
+
+[node name="EnemyProjectile" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_projectile")
+
+[node name="Trail" type="Line2D" parent="."]
+width = 5.0
+points = PackedVector2Array(-30, 0, -12, 0, 0, 0)
+
+[node name="Core" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(14, 0, 0, 9, -14, 0, 0, -9)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Circle_projectile")

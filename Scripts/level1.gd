@@ -1,15 +1,47 @@
 extends Node2D
 
 const PLAYER_SCENE := preload("res://Scenes/knight_player.tscn")
+const ENEMY_SCENE: PackedScene = preload("res://Scenes/enemy.tscn")
+const HEART_PICKUP_SCENE: PackedScene = preload("res://Scenes/heart_pickup.tscn")
 const HEART_TEXTURE := preload("res://Assets/Hearts/PNG/basic/heart.png")
 const EMPTY_HEART_TEXTURE := preload("res://Assets/Hearts/PNG/basic/background.png")
 const HEART_LOSS_SHEET := preload("res://Assets/Hearts/PNG/animated/border/heart_animated_1.png")
 const HEART_LOSS_FRAME_COUNT := 5
 const HEART_LOSS_FRAME_DURATION := 0.1
+const HEALTH_UNITS_PER_HEART := 2
 const SPIKE_DAMAGE := 1
 const SPIKE_DAMAGE_INTERVAL_BY_DIFFICULTY: Array[float] = [1.2, 0.9, 0.6]
 const SPIKE_TILE_SOURCE_ID := 1
 const SPIKE_TILE_ATLAS_COORDS: Array[Vector2i] = [Vector2i(2, 19), Vector2i(3, 19)]
+const WOLVRINE_ENEMY := 0
+const WIZARD_ENEMY := 1
+const INITIAL_ENEMY: Dictionary = {
+	"kind": WOLVRINE_ENEMY, "variant": 0, "x": 520.0, "wake_range": 145.0
+}
+const ENEMY_ENCOUNTERS: Array[Dictionary] = [
+	{
+		"trigger_x": 430.0,
+		"kind": WOLVRINE_ENEMY,
+		"variant": 1,
+		"x": 1050.0,
+	},
+	{
+		"trigger_x": 1050.0,
+		"kind": WIZARD_ENEMY,
+		"variant": 0,
+		"x": 1780.0,
+	},
+	{
+		"trigger_x": 2300.0,
+		"kind": WOLVRINE_ENEMY,
+		"variant": 2,
+		"x": 3100.0,
+	},
+]
+const MIN_PLAYER_SPAWN_GAP := 170.0
+const MIN_ENEMY_SPAWN_GAP := 112.0
+const MIN_SPIKE_SPAWN_GAP := 32.0
+const TOTAL_ENEMY_COUNT := 4
 
 @export_range(1, 3, 1) var player_count := 1
 @export_enum("Easy", "Normal", "Hard") var difficulty := 1
@@ -23,50 +55,170 @@ var game_camera: Camera2D
 var camera_bounds: Rect2
 var camera_vertical_position := 0.0
 var _heart_loss_tweens: Dictionary = {}
+var _full_heart_halves: Array[Texture2D] = []
+var _empty_heart_halves: Array[Texture2D] = []
 var _spike_tile_bounds: Array[Rect2] = []
+var _player_down_labels: Dictionary = {}
+var _next_enemy_encounter := 0
+var _defeated_enemy_count := 0
+var _win_message_shown := false
 
 
 func _ready() -> void:
+	_prepare_heart_textures()
 	_add_map_collisions()
 	_create_spike_hazard()
 	_spawn_players()
 	_setup_camera()
+	_spawn_enemy(INITIAL_ENEMY)
 
 
 func _process(delta: float) -> void:
 	_update_camera(delta)
+	_update_enemy_encounters(delta)
+
+
+func _update_enemy_encounters(_delta: float) -> void:
+	if _next_enemy_encounter >= ENEMY_ENCOUNTERS.size():
+		return
+	var leading_player_x := -INF
+	for player in _get_players():
+		leading_player_x = maxf(leading_player_x, player.global_position.x)
+	var encounter: Dictionary = ENEMY_ENCOUNTERS[_next_enemy_encounter]
+	if leading_player_x < float(encounter["trigger_x"]):
+		return
+	_spawn_enemy(encounter)
+	_next_enemy_encounter += 1
+
+
+func _spawn_enemy(enemy_data: Dictionary) -> void:
+	var requested_x := float(enemy_data["x"])
+	var spawn_x := _find_safe_enemy_spawn_x(requested_x)
+	if not is_finite(spawn_x):
+		push_warning("No clear spawn position found for enemy near x=%.1f." % requested_x)
+		return
+
+	var enemy := ENEMY_SCENE.instantiate() as CharacterBody2D
+	if enemy == null:
+		push_error("Enemy scene root must be a CharacterBody2D.")
+		return
+	enemy.call(
+		"configure",
+		int(enemy_data["kind"]),
+		int(enemy_data["variant"]),
+		clampi(difficulty, 0, 2),
+		float(enemy_data.get("wake_range", -1.0))
+	)
+	enemy.connect("died", _on_enemy_died)
+	enemy.position = Vector2(spawn_x, 584.0)
+	add_child(enemy)
+
+
+func _on_enemy_died(world_position: Vector2) -> void:
+	_defeated_enemy_count += 1
+	call_deferred("_spawn_health_pickup", world_position)
+	if _defeated_enemy_count >= TOTAL_ENEMY_COUNT:
+		_show_win_message()
+
+
+func _spawn_health_pickup(world_position: Vector2) -> void:
+	var pickup := HEART_PICKUP_SCENE.instantiate() as Area2D
+	if pickup == null:
+		push_error("Health pickup scene root must be an Area2D.")
+		return
+	add_child(pickup)
+	pickup.global_position = world_position + Vector2(0.0, -28.0)
+
+
+func _show_win_message() -> void:
+	if _win_message_shown:
+		return
+	_win_message_shown = true
+
+	var center := CenterContainer.new()
+	center.name = "WinMessage"
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var label := Label.new()
+	label.text = "You Win"
+	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size", 56)
+	label.add_theme_color_override("font_color", Color("#f4c95d"))
+	label.add_theme_color_override("font_outline_color", Color.BLACK)
+	label.add_theme_constant_override("outline_size", 6)
+	center.add_child(label)
+	_get_or_create_hud().add_child(center)
+
+
+func _find_safe_enemy_spawn_x(requested_x: float) -> float:
+	var minimum_x := camera_bounds.position.x + 80.0
+	var maximum_x := camera_bounds.end.x - 80.0
+	for step in range(18):
+		var offset := float(step) * MIN_PLAYER_SPAWN_GAP
+		for candidate in [requested_x + offset, requested_x - offset]:
+			if candidate < minimum_x or candidate > maximum_x:
+				continue
+			if _is_enemy_spawn_position_clear(candidate):
+				return candidate
+	return INF
+
+
+func _is_enemy_spawn_position_clear(candidate_x: float) -> bool:
+	for player in _get_players():
+		if absf(player.global_position.x - candidate_x) < MIN_PLAYER_SPAWN_GAP:
+			return false
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy is Node2D and absf(enemy.global_position.x - candidate_x) < MIN_ENEMY_SPAWN_GAP:
+			return false
+	for spike_bounds in _spike_tile_bounds:
+		if (
+			candidate_x >= spike_bounds.position.x - MIN_SPIKE_SPAWN_GAP
+			and candidate_x <= spike_bounds.end.x + MIN_SPIKE_SPAWN_GAP
+		):
+			return false
+	return true
 
 
 func _spawn_players() -> void:
 	var selected_player_count := clampi(player_count, 1, 3)
-	var controls_by_player := [
-		"Player 1: WASD move | Space jump | Z/X/C attack | Q/E defend",
-		"Player 2: Arrows move | Num0 jump | Num1/2/3 attack | Num7/9 defend",
-		"Player 3: I/J/K/L move | B jump | U/O/P attack | ;/' defend",
-	]
-	var hud := _get_or_create_hud()
-	var instructions := hud.get_node_or_null("Instructions") as Label
-	if instructions == null:
-		instructions = Label.new()
-		instructions.name = "Instructions"
-		hud.add_child(instructions)
-	instructions.offset_left = 20.0
-	instructions.offset_top = 72.0
-	instructions.offset_right = 1120.0
-	instructions.offset_bottom = 204.0
-	instructions.add_theme_font_size_override("font_size", 16)
-	instructions.text = "\n".join(controls_by_player.slice(0, selected_player_count))
-	instructions.text += "\nRun: Shift / Num5 / N / controller stick | Double jump: jump again in air"
-	instructions.text += "\nEach connected controller is assigned to one player in player order."
-
 	for slot in range(selected_player_count):
 		var player := PLAYER_SCENE.instantiate()
 		player.set("player_slot", slot)
 		player.set("character_variant", slot)
 		player.set("max_health", 3)
 		player.position = Vector2(273.0 + slot * 68.0, 584.0)
+		player.connect("player_died", _show_player_down_prompt)
+		player.connect("player_revived", _hide_player_down_prompt)
 		add_child(player)
 		_add_player_health_bar(player, slot, selected_player_count)
+
+
+func _show_player_down_prompt(player_slot: int) -> void:
+	var label := _player_down_labels.get(player_slot) as Label
+	if label == null:
+		label = Label.new()
+		label.name = "Player%dDownPrompt" % (player_slot + 1)
+		label.anchor_left = 0.0
+		label.anchor_right = 1.0
+		label.offset_left = 10.0
+		label.offset_right = -10.0
+		label.offset_top = 180.0 + player_slot * 28.0
+		label.offset_bottom = 208.0 + player_slot * 28.0
+		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		label.add_theme_font_size_override("font_size", 18)
+		label.add_theme_color_override("font_color", Color("#ff7777"))
+		label.add_theme_color_override("font_outline_color", Color.BLACK)
+		label.add_theme_constant_override("outline_size", 3)
+		_get_or_create_hud().add_child(label)
+		_player_down_labels[player_slot] = label
+	label.text = "P%d DOWN - Press R / START to revive" % (player_slot + 1)
+	label.show()
+
+
+func _hide_player_down_prompt(player_slot: int) -> void:
+	var label := _player_down_labels.get(player_slot) as Label
+	if label != null:
+		label.hide()
 
 
 func _add_player_health_bar(player: Node, slot: int, selected_player_count: int) -> void:
@@ -99,17 +251,23 @@ func _add_player_health_bar(player: Node, slot: int, selected_player_count: int)
 	player_label.add_theme_constant_override("outline_size", 3)
 	row.add_child(player_label)
 
-	var hearts: Array[TextureRect] = []
+	var hearts: Array[HBoxContainer] = []
 	for heart_index in range(int(player.get("max_health"))):
-		var heart_icon := TextureRect.new()
-		heart_icon.name = "Heart%d" % (heart_index + 1)
-		heart_icon.texture = HEART_TEXTURE
-		heart_icon.custom_minimum_size = Vector2(44.0, 44.0)
-		heart_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		heart_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		heart_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		row.add_child(heart_icon)
-		hearts.append(heart_icon)
+		var heart_cell := HBoxContainer.new()
+		heart_cell.name = "Heart%d" % (heart_index + 1)
+		heart_cell.custom_minimum_size = Vector2(44.0, 44.0)
+		heart_cell.add_theme_constant_override("separation", 0)
+		row.add_child(heart_cell)
+		for half_index in range(HEALTH_UNITS_PER_HEART):
+			var half_icon := TextureRect.new()
+			half_icon.name = "Half%d" % (half_index + 1)
+			half_icon.texture = _full_heart_halves[half_index]
+			half_icon.custom_minimum_size = Vector2(22.0, 44.0)
+			half_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			half_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			half_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			heart_cell.add_child(half_icon)
+		hearts.append(heart_cell)
 
 	var previous_health: Array[int] = [int(player.get("health"))]
 	player.connect("health_changed", _animate_hearts.bind(hearts, previous_health))
@@ -127,31 +285,71 @@ func _get_or_create_hud() -> CanvasLayer:
 func _animate_hearts(
 	current_health: int,
 	_maximum_health: int,
-	hearts: Array[TextureRect],
+	hearts: Array[HBoxContainer],
 	previous_health: Array[int]
 ) -> void:
 	var old_health := previous_health[0]
 	previous_health[0] = current_health
 
-	if current_health > old_health:
-		for heart_index in range(hearts.size()):
-			var heart_icon := hearts[heart_index]
-			_cancel_heart_animation(heart_icon)
-			heart_icon.texture = HEART_TEXTURE if heart_index < current_health else EMPTY_HEART_TEXTURE
-		return
+	for heart_index in range(hearts.size()):
+		var old_units := clampi(
+			old_health - heart_index * HEALTH_UNITS_PER_HEART, 0, HEALTH_UNITS_PER_HEART
+		)
+		var current_units := clampi(
+			current_health - heart_index * HEALTH_UNITS_PER_HEART, 0, HEALTH_UNITS_PER_HEART
+		)
+		var left_half := hearts[heart_index].get_child(0) as TextureRect
+		var right_half := hearts[heart_index].get_child(1) as TextureRect
+		_cancel_heart_animation(left_half)
+		_cancel_heart_animation(right_half)
+		left_half.texture = (
+			_full_heart_halves[0] if current_units >= 1 else _empty_heart_halves[0]
+		)
+		right_half.texture = (
+			_full_heart_halves[1] if current_units >= 2 else _empty_heart_halves[1]
+		)
+		if current_units < old_units:
+			if old_units >= 2 and current_units < 2:
+				_animate_heart_loss(right_half, 1, _empty_heart_halves[1])
+			if old_units >= 1 and current_units < 1:
+				_animate_heart_loss(left_half, 0, _empty_heart_halves[0])
 
-	for heart_index in range(current_health, old_health):
-		if heart_index >= 0 and heart_index < hearts.size():
-			_animate_heart_loss(hearts[heart_index])
+
+func _prepare_heart_textures() -> void:
+	_full_heart_halves = [
+		_create_heart_half(HEART_TEXTURE, false),
+		_create_heart_half(HEART_TEXTURE, true),
+	]
+	_empty_heart_halves = [
+		_create_heart_half(EMPTY_HEART_TEXTURE, false),
+		_create_heart_half(EMPTY_HEART_TEXTURE, true),
+	]
 
 
-func _animate_heart_loss(heart_icon: TextureRect) -> void:
+func _create_heart_half(texture: Texture2D, right_half: bool) -> AtlasTexture:
+	var half_texture := AtlasTexture.new()
+	half_texture.atlas = texture
+	var half_width := float(texture.get_width()) * 0.5
+	var x_position := half_width if right_half else 0.0
+	half_texture.region = Rect2(x_position, 0.0, half_width, texture.get_height())
+	half_texture.filter_clip = true
+	return half_texture
+
+
+func _animate_heart_loss(
+	heart_icon: TextureRect,
+	half_index: int,
+	empty_texture: Texture2D
+) -> void:
 	_cancel_heart_animation(heart_icon)
 	var frames: Array[Texture2D] = []
+	var half_frame_width := 8.5
 	for frame_index in range(HEART_LOSS_FRAME_COUNT):
 		var frame := AtlasTexture.new()
 		frame.atlas = HEART_LOSS_SHEET
-		frame.region = Rect2(frame_index * 17, 0, 17, 17)
+		frame.region = Rect2(
+			frame_index * 17 + half_index * half_frame_width, 0, half_frame_width, 17
+		)
 		frame.filter_clip = true
 		frames.append(frame)
 
@@ -162,7 +360,7 @@ func _animate_heart_loss(heart_icon: TextureRect) -> void:
 		tween.tween_interval(HEART_LOSS_FRAME_DURATION)
 		tween.tween_callback(_set_heart_texture.bind(heart_icon, frames[frame_index]))
 	tween.tween_interval(HEART_LOSS_FRAME_DURATION)
-	tween.tween_callback(_finish_heart_loss.bind(heart_icon, heart_id))
+	tween.tween_callback(_finish_heart_loss.bind(heart_icon, heart_id, empty_texture))
 	_heart_loss_tweens[heart_id] = tween
 
 
@@ -171,9 +369,13 @@ func _set_heart_texture(heart_icon: TextureRect, texture: Texture2D) -> void:
 		heart_icon.texture = texture
 
 
-func _finish_heart_loss(heart_icon: TextureRect, heart_id: int) -> void:
+func _finish_heart_loss(
+	heart_icon: TextureRect,
+	heart_id: int,
+	empty_texture: Texture2D
+) -> void:
 	if is_instance_valid(heart_icon):
-		heart_icon.texture = EMPTY_HEART_TEXTURE
+		heart_icon.texture = empty_texture
 	_heart_loss_tweens.erase(heart_id)
 
 

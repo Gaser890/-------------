@@ -5,7 +5,12 @@ const MOVE_SPEED := 220.0
 const RUN_SPEED := 360.0
 const JUMP_VELOCITY := -470.0
 const MAX_JUMPS := 2
+const HEALTH_UNITS_PER_HEART := 2
 const ATTACK_REACH := 48.0
+const ATTACK_HIT_WINDUP := 0.08
+const ATTACK_ACTIVE_DURATION := 0.36
+const PLATFORM_IMMUNITY_HEIGHT := 16.0
+const HURT_ANIMATION_DURATION := 0.25
 const MOVE_DEADZONE := 0.55
 
 const ANIMATIONS := {
@@ -28,17 +33,21 @@ const ANIMATIONS := {
 @export_range(1, 3, 1) var max_health := 3
 
 signal health_changed(current_health: int, maximum_health: int)
+signal player_died(player_slot: int)
+signal player_revived(player_slot: int)
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
 
 var facing := 1.0
-var health := 3
+var health := 6
 var _jumps_used := 0
 var _action_locked := false
 var _is_dead := false
+var _attack_windup_left := 0.0
 var _attack_time_left := 0.0
+var _hurt_animation_time_left := 0.0
 var _damage_cooldown := 0.0
 var _joypad_device := -1
 var _joypad_center := 0.0
@@ -50,8 +59,8 @@ func _ready() -> void:
 	add_to_group("players")
 	_configure_inputs()
 	_build_animations()
-	health = max_health
-	health_changed.emit(health, max_health)
+	health = _maximum_health_units()
+	health_changed.emit(health, _maximum_health_units())
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	_select_joypad()
 	sprite.animation_finished.connect(_on_animation_finished)
@@ -64,6 +73,7 @@ func _physics_process(delta: float) -> void:
 	_joypad_just_pressed = _pending_joypad_just_pressed.duplicate()
 	_pending_joypad_just_pressed.clear()
 	_damage_cooldown = maxf(_damage_cooldown - delta, 0.0)
+	_hurt_animation_time_left = maxf(_hurt_animation_time_left - delta, 0.0)
 
 	if is_on_floor():
 		_jumps_used = 0
@@ -72,7 +82,12 @@ func _physics_process(delta: float) -> void:
 	if is_on_floor() and velocity.y > 0.0:
 		velocity.y = 0.0
 
-	if _attack_time_left > 0.0:
+	if _attack_windup_left > 0.0:
+		_attack_windup_left = maxf(_attack_windup_left - delta, 0.0)
+		if _attack_windup_left == 0.0 and _action_locked and not _is_dead:
+			_attack_time_left = ATTACK_ACTIVE_DURATION
+			_set_attack_enabled(true)
+	elif _attack_time_left > 0.0:
 		_attack_time_left -= delta
 		if _attack_time_left <= 0.0:
 			_set_attack_enabled(false)
@@ -108,7 +123,11 @@ func _physics_process(delta: float) -> void:
 			_start_attack(&"attack_3")
 
 	if _action_locked:
-		velocity.x = move_toward(velocity.x, 0.0, RUN_SPEED * 8.0 * delta)
+		if _is_dead:
+			velocity.x = 0.0
+		else:
+			var attack_move_speed := RUN_SPEED if _action_pressed("run") else MOVE_SPEED
+			velocity.x = move_direction * attack_move_speed
 		move_and_slide()
 		return
 
@@ -128,6 +147,8 @@ func _physics_process(delta: float) -> void:
 	elif _action_pressed("protect"):
 		velocity.x = 0.0
 		_play_animation(&"protect")
+	elif _hurt_animation_time_left > 0.0:
+		pass
 	elif not is_on_floor():
 		if sprite.animation != &"jump":
 			_play_animation(&"jump")
@@ -141,23 +162,57 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int, source: Node2D = null) -> void:
 	if _is_dead or amount <= 0 or _damage_cooldown > 0.0:
 		return
-	health = maxi(health - amount, 0)
+	if is_instance_valid(source) and (is_blocking() or _is_safely_above(source)):
+		return
+	health = maxi(health - amount * HEALTH_UNITS_PER_HEART, 0)
 	_damage_cooldown = 0.8
-	health_changed.emit(health, max_health)
+	health_changed.emit(health, _maximum_health_units())
 	if health == 0:
 		die()
 	else:
-		_play_locked_animation(&"hurt")
+		_action_locked = false
+		_attack_windup_left = 0.0
+		_attack_time_left = 0.0
+		_set_attack_enabled(false)
+		_hurt_animation_time_left = HURT_ANIMATION_DURATION
+		_play_animation(&"hurt", true)
+
+
+func heal_half_heart() -> bool:
+	if _is_dead or health >= _maximum_health_units():
+		return false
+	health += 1
+	health_changed.emit(health, _maximum_health_units())
+	return true
+
+
+func _maximum_health_units() -> int:
+	return max_health * HEALTH_UNITS_PER_HEART
+
+
+func is_blocking() -> bool:
+	return _action_pressed("defend") or _action_pressed("protect")
+
+
+func _is_safely_above(source: Node2D) -> bool:
+	return (
+		is_on_floor()
+		and source.global_position.y - global_position.y >= PLATFORM_IMMUNITY_HEIGHT
+	)
 
 
 func die() -> void:
 	if _is_dead:
 		return
 	_is_dead = true
+	player_died.emit(player_slot)
 	_action_locked = true
+	_attack_windup_left = 0.0
+	_attack_time_left = 0.0
+	_hurt_animation_time_left = 0.0
 	_set_attack_enabled(false)
 	velocity = Vector2.ZERO
 	_play_animation(&"dead")
@@ -166,11 +221,15 @@ func die() -> void:
 func revive() -> void:
 	_is_dead = false
 	_action_locked = false
-	health = max_health
+	health = _maximum_health_units()
 	_damage_cooldown = 0.0
-	health_changed.emit(health, max_health)
+	_attack_windup_left = 0.0
+	_attack_time_left = 0.0
+	_hurt_animation_time_left = 0.0
+	health_changed.emit(health, _maximum_health_units())
 	velocity = Vector2.ZERO
 	_play_animation(&"idle")
+	player_revived.emit(player_slot)
 
 
 func _start_attack(animation_name: StringName) -> void:
@@ -178,16 +237,12 @@ func _start_attack(animation_name: StringName) -> void:
 	var wants_run := _action_pressed("run")
 	var chosen_animation := &"run_attack" if animation_name == &"attack_1" and wants_run and move_direction != 0.0 else animation_name
 	_action_locked = true
-	_attack_time_left = 0.22
+	_attack_windup_left = ATTACK_HIT_WINDUP
+	_attack_time_left = 0.0
+	_hurt_animation_time_left = 0.0
 	attack_hitbox.position.x = ATTACK_REACH * facing
-	_set_attack_enabled(true)
-	_play_animation(chosen_animation)
-
-
-func _play_locked_animation(animation_name: StringName) -> void:
-	_action_locked = true
 	_set_attack_enabled(false)
-	_play_animation(animation_name)
+	_play_animation(chosen_animation, true)
 
 
 func _play_animation(animation_name: StringName, restart: bool = false) -> void:
@@ -203,6 +258,8 @@ func _on_animation_finished() -> void:
 		return
 	if _action_locked:
 		_action_locked = false
+		_attack_windup_left = 0.0
+		_attack_time_left = 0.0
 		_set_attack_enabled(false)
 
 
@@ -288,6 +345,8 @@ func _joypad_button_for_action(action_name: String) -> int:
 			return JOY_BUTTON_Y
 		"attack_3":
 			return JOY_BUTTON_B
+		"revive":
+			return JOY_BUTTON_START
 		"defend":
 			return JOY_BUTTON_LEFT_SHOULDER
 		"protect":

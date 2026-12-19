@@ -4,6 +4,10 @@ const GAME_SCENE := preload("res://Scenes/level1.tscn")
 
 var player_count_option: OptionButton
 var difficulty_option: OptionButton
+var _menu_controls: Array[Control] = []
+var _focused_menu_index := 0
+var _vertical_stick_engaged := false
+var _horizontal_stick_engaged := false
 
 
 func _ready() -> void:
@@ -22,7 +26,7 @@ func _build_menu() -> void:
 	add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(440.0, 460.0)
+	panel.custom_minimum_size = Vector2(460.0, 520.0)
 	var panel_style := StyleBoxFlat.new()
 	panel_style.bg_color = Color("#1c2b42")
 	panel_style.border_color = Color("#55708f")
@@ -66,6 +70,7 @@ func _build_menu() -> void:
 	player_count_option.add_item("2 Players", 2)
 	player_count_option.add_item("3 Players", 3)
 	player_count_option.selected = 0
+	player_count_option.focus_mode = Control.FOCUS_ALL
 	layout.add_child(player_count_option)
 
 	var difficulty_label := Label.new()
@@ -78,14 +83,96 @@ func _build_menu() -> void:
 	difficulty_option.add_item("Normal", 1)
 	difficulty_option.add_item("Hard", 2)
 	difficulty_option.selected = 1
+	difficulty_option.focus_mode = Control.FOCUS_ALL
 	layout.add_child(difficulty_option)
 
 	var start_button := Button.new()
 	start_button.text = "START GAME"
 	start_button.custom_minimum_size = Vector2(0.0, 54.0)
 	start_button.add_theme_font_size_override("font_size", 20)
+	start_button.focus_mode = Control.FOCUS_ALL
 	start_button.pressed.connect(_start_game)
 	layout.add_child(start_button)
+
+	var controller_hint := Label.new()
+	controller_hint.text = "Controller: D-pad / left stick moves, left/right changes choices, A confirms"
+	controller_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	controller_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	controller_hint.add_theme_font_size_override("font_size", 14)
+	controller_hint.add_theme_color_override("font_color", Color("#d5dfeb"))
+	layout.add_child(controller_hint)
+
+	_menu_controls = [player_count_option, difficulty_option, start_button]
+	for control_index in range(_menu_controls.size()):
+		_menu_controls[control_index].focus_entered.connect(
+			_on_menu_control_focus_entered.bind(control_index)
+		)
+	player_count_option.grab_focus()
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		match event.button_index:
+			JOY_BUTTON_DPAD_UP:
+				_move_menu_focus(-1)
+			JOY_BUTTON_DPAD_DOWN:
+				_move_menu_focus(1)
+			JOY_BUTTON_DPAD_LEFT:
+				_adjust_focused_option(-1)
+			JOY_BUTTON_DPAD_RIGHT:
+				_adjust_focused_option(1)
+			JOY_BUTTON_A:
+				_activate_focused_control()
+			JOY_BUTTON_B:
+				_move_menu_focus(-1)
+			_:
+				return
+		get_viewport().set_input_as_handled()
+	elif event is InputEventJoypadMotion:
+		var motion := event as InputEventJoypadMotion
+		if motion.axis == JOY_AXIS_LEFT_Y:
+			var vertical_value := motion.axis_value
+			if absf(vertical_value) < 0.35:
+				_vertical_stick_engaged = false
+			elif absf(vertical_value) >= 0.65 and not _vertical_stick_engaged:
+				_vertical_stick_engaged = true
+				_move_menu_focus(-1 if vertical_value < 0.0 else 1)
+				get_viewport().set_input_as_handled()
+		elif motion.axis == JOY_AXIS_LEFT_X:
+			var horizontal_value := motion.axis_value
+			if absf(horizontal_value) < 0.35:
+				_horizontal_stick_engaged = false
+			elif absf(horizontal_value) >= 0.65 and not _horizontal_stick_engaged:
+				_horizontal_stick_engaged = true
+				_adjust_focused_option(-1 if horizontal_value < 0.0 else 1)
+				get_viewport().set_input_as_handled()
+
+
+func _on_menu_control_focus_entered(control_index: int) -> void:
+	_focused_menu_index = control_index
+
+
+func _move_menu_focus(step: int) -> void:
+	if _menu_controls.is_empty():
+		return
+	_focused_menu_index = posmod(_focused_menu_index + step, _menu_controls.size())
+	_menu_controls[_focused_menu_index].grab_focus()
+
+
+func _adjust_focused_option(step: int) -> void:
+	var focused_control := _menu_controls[_focused_menu_index]
+	if not (focused_control is OptionButton):
+		return
+	var option := focused_control as OptionButton
+	option.select(posmod(option.get_selected() + step, option.get_item_count()))
+
+
+func _activate_focused_control() -> void:
+	var focused_control := _menu_controls[_focused_menu_index]
+	if focused_control is OptionButton:
+		_adjust_focused_option(1)
+	elif focused_control is Button:
+		(focused_control as Button).emit_signal("pressed")
 
 
 func _start_game() -> void:
