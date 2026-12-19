@@ -224,13 +224,19 @@ func _get_joystick_direction() -> float:
 
 
 func _select_joypad() -> void:
-	var connected_joypads := Input.get_connected_joypads()
-	if player_slot >= connected_joypads.size():
+	var available_joypads: Array[int] = []
+	for device in Input.get_connected_joypads():
+		if Input.get_joy_name(device).strip_edges().is_empty():
+			push_warning("Ignoring gamepad device %d because it has no available name." % device)
+			continue
+		available_joypads.append(device)
+
+	if player_slot >= available_joypads.size():
 		_joypad_device = -1
 		_joypad_center = 0.0
 		return
-	_joypad_device = connected_joypads[player_slot]
-	_joypad_center = Input.get_joy_axis(_joypad_device, JOY_AXIS_LEFT_X)
+	_joypad_device = available_joypads[player_slot]
+	_joypad_center = 0.0
 
 
 func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
