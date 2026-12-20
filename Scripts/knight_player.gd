@@ -179,11 +179,29 @@ func _physics_process(delta: float) -> void:
 
 
 func take_damage(amount: int, source: Node2D = null) -> void:
-	if _is_dead or amount <= 0 or _damage_cooldown > 0.0:
+	if amount <= 0:
+		return
+	_apply_damage(
+		amount * HEALTH_UNITS_PER_HEART,
+		source,
+		amount >= max_health
+	)
+
+
+func take_half_heart_damage(source: Node2D = null) -> void:
+	_apply_damage(1, source)
+
+
+func _apply_damage(
+	amount_units: int,
+	source: Node2D = null,
+	bypass_cooldown := false
+) -> void:
+	if _is_dead or amount_units <= 0 or (_damage_cooldown > 0.0 and not bypass_cooldown):
 		return
 	if is_instance_valid(source) and (is_blocking() or _is_safely_above(source)):
 		return
-	health = maxi(health - amount * HEALTH_UNITS_PER_HEART, 0)
+	health = maxi(health - amount_units, 0)
 	_damage_cooldown = 0.8
 	health_changed.emit(health, _maximum_health_units())
 	if health == 0:
@@ -224,6 +242,8 @@ func die() -> void:
 	if _is_dead:
 		return
 	_is_dead = true
+	health = 0
+	health_changed.emit(health, _maximum_health_units())
 	player_died.emit(player_slot)
 	_action_locked = true
 	_attack_windup_left = 0.0

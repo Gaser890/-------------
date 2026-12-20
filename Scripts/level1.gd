@@ -13,7 +13,11 @@ const SPIKE_DAMAGE := 1
 const SPIKE_DAMAGE_INTERVAL_BY_DIFFICULTY: Array[float] = [1.2, 0.9, 0.6]
 const SPIKE_TILE_SOURCE_ID := 1
 const SPIKE_TILE_ATLAS_COORDS: Array[Vector2i] = [Vector2i(2, 19), Vector2i(3, 19)]
+const LAVA_TILE_SOURCE_ID := 3
+const LAVA_TILE_ATLAS_MIN := Vector2i(0, 74)
+const LAVA_TILE_ATLAS_MAX := Vector2i(15, 79)
 const LEVEL_2_BANNER_DURATION := 1.0
+const ROCK_TILE_COORDS := Vector2i(208, 34)
 const WOLVRINE_ENEMY := 0
 const WIZARD_ENEMY := 1
 const INITIAL_ENEMY: Dictionary = {
@@ -76,6 +80,9 @@ func _ready() -> void:
 		if root.has_meta("level1_player_count"):
 			player_count = int(root.get_meta("level1_player_count"))
 	_spawn_players()
+	if level_number == 2:
+		_create_lava_hazard()
+		map_layer.erase_cell(ROCK_TILE_COORDS)
 	_setup_camera()
 	_spawn_enemy(INITIAL_ENEMY)
 	if level_number == 2:
@@ -84,6 +91,8 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_camera(delta)
+	if level_number == 2:
+		_damage_players_on_lava()
 	_update_enemy_encounters(delta)
 
 
@@ -115,11 +124,11 @@ func _spawn_enemy(enemy_data: Dictionary) -> void:
 		"configure",
 		int(enemy_data["kind"]),
 		int(enemy_data["variant"]),
-		clampi(difficulty, 0, 2),
+		clampi(difficulty + (1 if level_number == 2 else 0), 0, 2),
 		float(enemy_data.get("wake_range", -1.0))
 	)
 	enemy.connect("died", _on_enemy_died)
-	enemy.position = Vector2(spawn_x, 584.0)
+	enemy.position = Vector2(spawn_x, 576.0)
 	if level_number == 2:
 		_configure_level2_enemy_visual(enemy)
 	add_child(enemy)
@@ -250,7 +259,7 @@ func _spawn_players() -> void:
 		player.set("player_slot", slot)
 		player.set("character_variant", slot)
 		player.set("max_health", 3)
-		player.position = Vector2(273.0 + slot * 68.0, 584.0)
+		player.position = Vector2(273.0 + slot * 68.0, 576.0)
 		player.connect("player_died", _show_player_down_prompt)
 		player.connect("player_revived", _hide_player_down_prompt)
 		add_child(player)
@@ -506,6 +515,62 @@ func _damage_players_in_spikes(hazard: Area2D) -> void:
 		_damage_player_in_spikes(body)
 
 
+func _create_lava_hazard() -> void:
+	var hazard := Area2D.new()
+	hazard.name = "LavaTiles"
+	hazard.collision_layer = 0
+	hazard.collision_mask = 2
+	hazard.monitorable = false
+	hazard.add_to_group("hazards")
+	var tile_size := Vector2(map_layer.tile_set.tile_size)
+
+	for cell in map_layer.get_used_cells():
+		if map_layer.get_cell_source_id(cell) != LAVA_TILE_SOURCE_ID:
+			continue
+		var atlas_coords := map_layer.get_cell_atlas_coords(cell)
+		if (
+			atlas_coords.x < LAVA_TILE_ATLAS_MIN.x
+			or atlas_coords.x > LAVA_TILE_ATLAS_MAX.x
+			or atlas_coords.y < LAVA_TILE_ATLAS_MIN.y
+			or atlas_coords.y > LAVA_TILE_ATLAS_MAX.y
+		):
+			continue
+		var cell_center := map_layer.to_global(map_layer.map_to_local(cell))
+		var hazard_shape := CollisionShape2D.new()
+		hazard_shape.position = to_local(cell_center)
+		var rectangle := RectangleShape2D.new()
+		rectangle.size = tile_size
+		hazard_shape.shape = rectangle
+		hazard.add_child(hazard_shape)
+
+	hazard.body_entered.connect(_on_lava_body_entered)
+	add_child(hazard)
+
+
+func _on_lava_body_entered(body: Node2D) -> void:
+	if body.is_in_group("players") and body.has_method("take_damage"):
+		body.take_damage(int(body.get("max_health")))
+
+
+func _damage_players_on_lava() -> void:
+	for player in _get_players():
+		var player_cell := map_layer.local_to_map(
+			map_layer.to_local(player.global_position + Vector2(0.0, 8.0))
+		)
+		if map_layer.get_cell_source_id(player_cell) != LAVA_TILE_SOURCE_ID:
+			continue
+		var atlas_coords := map_layer.get_cell_atlas_coords(player_cell)
+		if (
+			atlas_coords.x < LAVA_TILE_ATLAS_MIN.x
+			or atlas_coords.x > LAVA_TILE_ATLAS_MAX.x
+			or atlas_coords.y < LAVA_TILE_ATLAS_MIN.y
+			or atlas_coords.y > LAVA_TILE_ATLAS_MAX.y
+		):
+			continue
+		if player.has_method("take_damage"):
+			player.take_damage(int(player.get("max_health")))
+
+
 func _setup_camera() -> void:
 	game_camera = Camera2D.new()
 	game_camera.name = "PlayersCamera"
@@ -586,6 +651,8 @@ func _add_map_collisions() -> void:
 	var tile_shape := RectangleShape2D.new()
 	tile_shape.size = Vector2(map_layer.tile_set.tile_size)
 	for cell in map_layer.get_used_cells():
+		if level_number == 2 and cell == ROCK_TILE_COORDS:
+			continue
 		var collision_shape := CollisionShape2D.new()
 		collision_shape.name = "Tile_%d_%d" % [cell.x, cell.y]
 		collision_shape.position = map_layer.map_to_local(cell)
