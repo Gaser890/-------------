@@ -53,9 +53,13 @@ const TOTAL_ENEMY_COUNT := 4
 @export_range(1, 2, 1) var level_number := 1
 
 @onready var map_layer: TileMapLayer = $TileMapLayer
-@onready var floor_collision: CollisionShape2D = $WorldFloor/CollisionShape2D
-@onready var background_a: Sprite2D = $"8BitPixelGraphicBlueSkyBackgroundWithCloudsVector"
-@onready var background_b: Sprite2D = $"8BitPixelGraphicBlueSkyBackgroundWithCloudsVector2"
+@onready var floor_collision := get_node_or_null("WorldFloor/CollisionShape2D") as CollisionShape2D
+@onready var background_a := get_node_or_null(
+	"8BitPixelGraphicBlueSkyBackgroundWithCloudsVector"
+) as Sprite2D
+@onready var background_b := get_node_or_null(
+	"8BitPixelGraphicBlueSkyBackgroundWithCloudsVector2"
+) as Sprite2D
 
 var game_camera: Camera2D
 var camera_bounds: Rect2
@@ -609,14 +613,42 @@ func _set_camera_limits() -> void:
 
 
 func _get_stage_bounds() -> Rect2:
-	var bounds := _get_node_bounds(background_a, background_a.get_rect())
-	bounds = bounds.merge(_get_node_bounds(background_b, background_b.get_rect()))
+	var bounds := Rect2()
+	var has_bounds := false
 
-	var floor_rectangle := floor_collision.shape as RectangleShape2D
-	var floor_local_bounds := Rect2(-floor_rectangle.size * 0.5, floor_rectangle.size)
-	var floor_bounds := _get_node_bounds(floor_collision, floor_local_bounds)
-	bounds.position.x = maxf(bounds.position.x, floor_bounds.position.x)
-	bounds.end.x = minf(bounds.end.x, floor_bounds.end.x)
+	for background in [background_a, background_b]:
+		if background == null or not background.visible:
+			continue
+		var background_bounds := _get_node_bounds(background, background.get_rect())
+		bounds = background_bounds if not has_bounds else bounds.merge(background_bounds)
+		has_bounds = true
+
+	if floor_collision != null:
+		var floor_rectangle := floor_collision.shape as RectangleShape2D
+		if floor_rectangle != null:
+			var floor_local_bounds := Rect2(
+				-floor_rectangle.size * 0.5,
+				floor_rectangle.size
+			)
+			var floor_bounds := _get_node_bounds(floor_collision, floor_local_bounds)
+			if has_bounds:
+				bounds.position.x = maxf(bounds.position.x, floor_bounds.position.x)
+				bounds.end.x = minf(bounds.end.x, floor_bounds.end.x)
+			else:
+				bounds = floor_bounds
+				has_bounds = true
+
+	if not has_bounds:
+		push_warning("Stage background and floor nodes are missing; using TileMapLayer bounds.")
+		var used_rect := map_layer.get_used_rect()
+		if used_rect.size == Vector2i.ZERO:
+			return Rect2(Vector2.ZERO, get_viewport_rect().size)
+		var tile_size := Vector2(map_layer.tile_set.tile_size)
+		var map_local_bounds := Rect2(
+			map_layer.map_to_local(used_rect.position) - tile_size * 0.5,
+			Vector2(used_rect.size) * tile_size
+		)
+		bounds = _get_node_bounds(map_layer, map_local_bounds)
 	return bounds
 
 
