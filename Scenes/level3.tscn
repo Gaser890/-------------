@@ -5531,6 +5531,10 @@ script = ExtResource("6_level")
 player_count = 3
 level_number = 2
 
+[node name="PlayersCamera" type="Camera2D" parent="." unique_id=1783479651]
+position = Vector2(-80, 120)
+position_smoothing_enabled = true
+
 [node name="DigitalArtSouthwestLandscape" type="Sprite2D" parent="." unique_id=2133921295]
 position = Vector2(394, 366)
 scale = Vector2(0.3, 0.3)
@@ -5566,6 +5570,7 @@ position = Vector2(1832, 64)
 shape = SubResource("FloorShape")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1107123699]
+layer = 100
 
 [node name="SpritesheetTileset" type="Sprite2D" parent="." unique_id=1733184120]
 position = Vector2(-2166, 1847)
@@ -5575,13 +5580,11 @@ texture = ExtResource("4_dlanv")
 layer = -100
 
 [node name="DesertBackground" type="Sprite2D" parent="DesertBackgroundLayer" unique_id=401390633]
-visible = false
 position = Vector2(576, 324)
 scale = Vector2(2.304, 1.929)
 texture = ExtResource("5_desert")
 
 [node name="DesertBackground2" type="Sprite2D" parent="DesertBackgroundLayer" unique_id=2025614164]
-visible = false
 position = Vector2(1728, 326)
 scale = Vector2(2.304, 1.929)
 texture = ExtResource("5_desert")

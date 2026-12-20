@@ -601,14 +601,21 @@ func _update_camera(_delta: float) -> void:
 	var leading_player_x := -INF
 	for player in players:
 		leading_player_x = maxf(leading_player_x, player.global_position.x)
-	game_camera.position = Vector2(leading_player_x, camera_vertical_position)
-
+	var _scene_name := str(get_tree().current_scene.name) if get_tree().current_scene else ""
+	var _cam_y_offset := -180.0 if _scene_name.to_lower().contains("level3") else 0.0
+	game_camera.position = Vector2(leading_player_x, camera_vertical_position + _cam_y_offset)
+	
 
 func _set_camera_limits() -> void:
 	game_camera.limit_left = floori(camera_bounds.position.x)
 	game_camera.limit_top = floori(camera_bounds.position.y)
 	game_camera.limit_right = ceili(camera_bounds.end.x)
-	game_camera.limit_bottom = ceili(camera_bounds.end.y)
+	var _scene_name := str(get_tree().current_scene.name) if get_tree().current_scene else ""
+	var _bottom_limit := ceili(camera_bounds.end.y)
+	if _scene_name.to_lower().contains("level3"):
+		_bottom_limit -= 180
+	game_camera.limit_bottom = _bottom_limit
+	
 	game_camera.limit_enabled = true
 
 
