@@ -2,6 +2,7 @@
 
 [ext_resource type="Texture2D" uid="uid://3ts5gxklryuc" path="res://Maps/Volcano_Packs/images/Spritesheet_tileset.png" id="4_dlanv"]
 [ext_resource type="Texture2D" uid="uid://4vpgysv37n24" path="res://Maps/Tilesetv3.png" id="4_y4dr7"]
+[ext_resource type="Texture2D" uid="uid://blgpy5gl57g2o" path="res://Characters/cartoon-landscape-arid-desolated-nature.jpg" id="5_cartoon"]
 [ext_resource type="Texture2D" uid="uid://ciswtcwxbcaa6" path="res://Maps/2304.w026.n002.3514B.p1.3514.jpg" id="5_volcano"]
 [ext_resource type="Script" uid="uid://c5sv4gq5677vh" path="res://Scripts/level1.gd" id="6_level"]
 
@@ -5524,34 +5525,40 @@ sources/3 = SubResource("TileSetAtlasSource_wxvw1")
 [sub_resource type="RectangleShape2D" id="FloorShape"]
 size = Vector2(4096, 96)
 
-[sub_resource type="GDScript" id="Level2TransitionScript"]
-script/source = "extends Area2D
-
-func _ready() -> void:
-	body_entered.connect(_on_body_entered)
-
-func _on_body_entered(body: Node2D) -> void:
-	if body.is_in_group(\"players\"):
-		get_tree().root.set_meta(\"level1_player_count\", int(get_parent().get(\"player_count\")))
-		get_tree().change_scene_to_file(\"res://Scenes/level3.tscn\")"
-
-[sub_resource type="RectangleShape2D" id="Level2TransitionShape"]
-size = Vector2(96, 180)
-
 [node name="Node2D" type="Node2D" unique_id=692951027]
+position = Vector2(-300, 300)
 script = ExtResource("6_level")
 player_count = 3
 level_number = 2
 
+[node name="CartoonLandscapeAridDesolatedNature" type="Sprite2D" parent="." unique_id=1192469328]
+position = Vector2(899, 384.50003)
+scale = Vector2(0.3, 0.24479167)
+texture = ExtResource("5_cartoon")
+
+[node name="CartoonLandscapeAridDesolatedNature2" type="Sprite2D" parent="." unique_id=1224988379]
+position = Vector2(2645, 384.00003)
+scale = Vector2(0.3, 0.24479167)
+texture = ExtResource("5_cartoon")
+flip_h = true
+
+[node name="CartoonLandscapeAridDesolatedNature3" type="Sprite2D" parent="." unique_id=350368789]
+position = Vector2(4392, 384.00003)
+scale = Vector2(0.3, 0.24479167)
+texture = ExtResource("5_cartoon")
+
 [node name="VolcanicCanvasModulate" type="CanvasModulate" parent="." unique_id=246814357]
+visible = false
 color = Color(1, 0.82, 0.68, 1)
 
 [node name="8BitPixelGraphicBlueSkyBackgroundWithCloudsVector" type="Sprite2D" parent="." unique_id=765249029]
+visible = false
 position = Vector2(899, 383)
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("5_volcano")
 
 [node name="8BitPixelGraphicBlueSkyBackgroundWithCloudsVector2" type="Sprite2D" parent="." unique_id=268591608]
+visible = false
 position = Vector2(2819, 383)
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("5_volcano")
@@ -5574,12 +5581,3 @@ shape = SubResource("FloorShape")
 [node name="SpritesheetTileset" type="Sprite2D" parent="." unique_id=1733184120]
 position = Vector2(-2166, 1847)
 texture = ExtResource("4_dlanv")
-
-[node name="Level2ToLevel3" type="Area2D" parent="." unique_id=202612003]
-position = Vector2(3760, 510)
-collision_layer = 0
-collision_mask = 2
-script = SubResource("Level2TransitionScript")
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Level2ToLevel3" unique_id=202612004]
-shape = SubResource("Level2TransitionShape")
