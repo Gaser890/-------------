@@ -54,6 +54,7 @@ signal player_revived(player_slot: int)
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
+@onready var hit_sound: AudioStreamPlayer = $HitSound
 
 var facing := 1.0
 var health := 6
@@ -202,6 +203,8 @@ func _apply_damage(
 		return
 	if is_instance_valid(source) and (is_blocking() or _is_safely_above(source)):
 		return
+	if is_instance_valid(source):
+		hit_sound.play()
 	health = maxi(health - amount_units, 0)
 	_damage_cooldown = 0.8
 	health_changed.emit(health, _maximum_health_units())

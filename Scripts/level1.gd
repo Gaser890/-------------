@@ -10,6 +10,7 @@ const HEART_LOSS_FRAME_COUNT := 5
 const HEART_LOSS_FRAME_DURATION := 0.1
 const HEALTH_UNITS_PER_HEART := 2
 const SPIKE_DAMAGE := 1
+const LAVA_DAMAGE := 1
 const SPIKE_DAMAGE_INTERVAL_BY_DIFFICULTY: Array[float] = [1.2, 0.9, 0.6]
 const SPIKE_TILE_SOURCE_ID := 1
 const SPIKE_TILE_ATLAS_COORDS: Array[Vector2i] = [Vector2i(2, 19), Vector2i(3, 19)]
@@ -140,9 +141,9 @@ func _on_enemy_died(world_position: Vector2) -> void:
 	_defeated_enemy_count += 1
 	call_deferred("_spawn_health_pickup", world_position)
 	if _defeated_enemy_count >= TOTAL_ENEMY_COUNT:
-		if level_number >= 2:
+		if level_number >= 3:
 			_show_win_message()
-		else:
+		elif level_number == 1:
 			_show_level2_transition()
 
 
@@ -542,7 +543,7 @@ func _create_lava_hazard() -> void:
 
 func _on_lava_body_entered(body: Node2D) -> void:
 	if body.is_in_group("players") and body.has_method("take_damage"):
-		body.take_damage(int(body.get("max_health")))
+		body.take_damage(LAVA_DAMAGE)
 
 
 func _damage_players_on_lava() -> void:
@@ -561,7 +562,7 @@ func _damage_players_on_lava() -> void:
 		):
 			continue
 		if player.has_method("take_damage"):
-			player.take_damage(int(player.get("max_health")))
+			player.take_damage(LAVA_DAMAGE)
 
 
 func _setup_camera() -> void:

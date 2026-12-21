@@ -1,6 +1,7 @@
-[gd_scene load_steps=4 format=3]
+[gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://Scripts/knight_player.gd" id="1_player"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/universfield-cinematic-impact-hit-352702.mp3" id="2_hit_sound"]
 
 [sub_resource type="CapsuleShape2D" id="Capsule_body"]
 radius = 14.0
@@ -32,3 +33,6 @@ monitorable = false
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackHitbox"]
 shape = SubResource("Rectangle_attack")
 disabled = true
+
+[node name="HitSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_hit_sound")

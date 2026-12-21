@@ -5529,7 +5529,7 @@ size = Vector2(4096, 96)
 position = Vector2(-300, 300)
 script = ExtResource("6_level")
 player_count = 3
-level_number = 2
+level_number = 3
 
 [node name="CartoonLandscapeAridDesolatedNature" type="Sprite2D" parent="." unique_id=1192469328]
 position = Vector2(899, 384.50003)

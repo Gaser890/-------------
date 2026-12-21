@@ -99,6 +99,7 @@ const DIFFICULTY_SETTINGS: Array[Dictionary] = [
 @onready var attack_area: Area2D = $AttackArea
 @onready var attack_shape: CollisionShape2D = $AttackArea/CollisionShape2D
 @onready var body_shape: CollisionShape2D = $BodyCollision
+@onready var hit_sound: AudioStreamPlayer = $HitSound
 
 var health := 1
 var _target: CharacterBody2D
@@ -227,6 +228,7 @@ func _physics_process(delta: float) -> void:
 func take_damage(amount: int) -> void:
 	if _dead or amount <= 0 or _damage_cooldown > 0.0:
 		return
+	hit_sound.play()
 	health = maxi(health - amount, 0)
 	_damage_cooldown = 0.12
 	if health == 0:
