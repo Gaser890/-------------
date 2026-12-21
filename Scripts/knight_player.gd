@@ -12,6 +12,7 @@ const ATTACK_ACTIVE_DURATION := 0.36
 const PLATFORM_IMMUNITY_HEIGHT := 16.0
 const HURT_ANIMATION_DURATION := 0.25
 const MOVE_DEADZONE := 0.55
+const R2_TRIGGER_THRESHOLD := 0.5
 
 const ANIMATIONS := {
 	"idle": {"sheet": "Idle", "frames": 4, "speed": 6.0, "loop": true},
@@ -360,6 +361,12 @@ func _action_just_pressed(action_name: String) -> bool:
 
 func _action_pressed(action_name: String) -> bool:
 	if Input.is_action_pressed(_action(action_name)):
+		return true
+	if (
+		action_name == "run"
+		and _joypad_device >= 0
+		and Input.get_joy_axis(_joypad_device, JOY_AXIS_TRIGGER_RIGHT) > R2_TRIGGER_THRESHOLD
+	):
 		return true
 	var button := _joypad_button_for_action(action_name)
 	return _joypad_device >= 0 and button >= 0 and Input.is_joy_button_pressed(_joypad_device, button)
