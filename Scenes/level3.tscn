@@ -1,4 +1,4 @@
-[gd_scene format=4 uid="uid://cpokk3cc1netx"]
+[gd_scene format=4 uid="uid://5xbopt8xacqe"]
 
 [ext_resource type="Texture2D" uid="uid://3ts5gxklryuc" path="res://Maps/Volcano_Packs/images/Spritesheet_tileset.png" id="4_dlanv"]
 [ext_resource type="Texture2D" uid="uid://4vpgysv37n24" path="res://Maps/Tilesetv3.png" id="4_y4dr7"]
@@ -5524,10 +5524,24 @@ sources/3 = SubResource("TileSetAtlasSource_wxvw1")
 [sub_resource type="RectangleShape2D" id="FloorShape"]
 size = Vector2(4096, 96)
 
+[sub_resource type="GDScript" id="Level2TransitionScript"]
+script/source = "extends Area2D
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+
+func _on_body_entered(body: Node2D) -> void:
+	if body.is_in_group(\"players\"):
+		get_tree().root.set_meta(\"level1_player_count\", int(get_parent().get(\"player_count\")))
+		get_tree().change_scene_to_file(\"res://Scenes/level3.tscn\")"
+
+[sub_resource type="RectangleShape2D" id="Level2TransitionShape"]
+size = Vector2(96, 180)
+
 [node name="Node2D" type="Node2D" unique_id=692951027]
 script = ExtResource("6_level")
 player_count = 3
-level_number = 3
+level_number = 2
 
 [node name="VolcanicCanvasModulate" type="CanvasModulate" parent="." unique_id=246814357]
 color = Color(1, 0.82, 0.68, 1)
@@ -5560,3 +5574,12 @@ shape = SubResource("FloorShape")
 [node name="SpritesheetTileset" type="Sprite2D" parent="." unique_id=1733184120]
 position = Vector2(-2166, 1847)
 texture = ExtResource("4_dlanv")
+
+[node name="Level2ToLevel3" type="Area2D" parent="." unique_id=202612003]
+position = Vector2(3760, 510)
+collision_layer = 0
+collision_mask = 2
+script = SubResource("Level2TransitionScript")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level2ToLevel3" unique_id=202612004]
+shape = SubResource("Level2TransitionShape")
