@@ -10,12 +10,13 @@ height = 58.0
 size = Vector2(96, 44)
 
 [node name="Enemy" type="CharacterBody2D"]
+scale = Vector2(1.35, 1.35)
 collision_layer = 4
 collision_mask = 5
 script = ExtResource("1_enemy")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
-position = Vector2(0, -48)
+position = Vector2(0, -64)
 texture_filter = 1
 
 [node name="ChargeEffect" type="AnimatedSprite2D" parent="."]

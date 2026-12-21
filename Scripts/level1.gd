@@ -133,8 +133,6 @@ func _spawn_enemy(enemy_data: Dictionary) -> void:
 	)
 	enemy.connect("died", _on_enemy_died)
 	enemy.position = Vector2(spawn_x, 576.0)
-	if level_number >= 2:
-		_configure_level2_enemy_visual(enemy)
 	add_child(enemy)
 
 
@@ -216,15 +214,6 @@ func _show_level_banner() -> void:
 	center.add_child(label)
 	_get_or_create_hud().add_child(center)
 	get_tree().create_timer(LEVEL_2_BANNER_DURATION).timeout.connect(center.queue_free)
-
-
-func _configure_level2_enemy_visual(enemy: CharacterBody2D) -> void:
-	var enemy_sprite := enemy.get_node("AnimatedSprite2D") as AnimatedSprite2D
-	if enemy_sprite == null:
-		push_error("Level 2 enemy sprite is missing.")
-		return
-	enemy_sprite.scale = Vector2(1.35, 1.35)
-	enemy_sprite.position.y = -70.0
 
 
 func _find_safe_enemy_spawn_x(requested_x: float) -> float:
