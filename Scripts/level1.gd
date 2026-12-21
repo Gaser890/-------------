@@ -79,23 +79,23 @@ func _ready() -> void:
 	_prepare_heart_textures()
 	_add_map_collisions()
 	_create_spike_hazard()
-	if level_number == 2:
+	if level_number >= 2:
 		var root := get_tree().root
 		if root.has_meta("level1_player_count"):
 			player_count = int(root.get_meta("level1_player_count"))
 	_spawn_players()
-	if level_number == 2:
+	if level_number >= 2:
 		_create_lava_hazard()
 		map_layer.erase_cell(ROCK_TILE_COORDS)
 	_setup_camera()
 	_spawn_enemy(INITIAL_ENEMY)
-	if level_number == 2:
-		_show_level_2_banner()
+	if level_number >= 2:
+		_show_level_banner()
 
 
 func _process(delta: float) -> void:
 	_update_camera(delta)
-	if level_number == 2:
+	if level_number >= 2:
 		_damage_players_on_lava()
 	_update_enemy_encounters(delta)
 
@@ -128,12 +128,12 @@ func _spawn_enemy(enemy_data: Dictionary) -> void:
 		"configure",
 		int(enemy_data["kind"]),
 		int(enemy_data["variant"]),
-		clampi(difficulty + (1 if level_number == 2 else 0), 0, 2),
+		clampi(difficulty + (level_number - 1), 0, 2),
 		float(enemy_data.get("wake_range", -1.0))
 	)
 	enemy.connect("died", _on_enemy_died)
 	enemy.position = Vector2(spawn_x, 576.0)
-	if level_number == 2:
+	if level_number >= 2:
 		_configure_level2_enemy_visual(enemy)
 	add_child(enemy)
 
@@ -142,7 +142,7 @@ func _on_enemy_died(world_position: Vector2) -> void:
 	_defeated_enemy_count += 1
 	call_deferred("_spawn_health_pickup", world_position)
 	if _defeated_enemy_count >= TOTAL_ENEMY_COUNT:
-		if level_number == 2:
+		if level_number >= 2:
 			_show_win_message()
 		else:
 			_show_level2_transition()
@@ -199,14 +199,14 @@ func _change_to_level2() -> void:
 	get_tree().change_scene_to_file("res://Scenes/level2.tscn")
 
 
-func _show_level_2_banner() -> void:
+func _show_level_banner() -> void:
 	var center := CenterContainer.new()
 	center.name = "Level2Banner"
 	center.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
 	center.offset_top = 54.0
 	center.offset_bottom = 112.0
 	var label := Label.new()
-	label.text = "Level 2"
+	label.text = "Level %d" % level_number
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 44)
@@ -690,7 +690,7 @@ func _add_map_collisions() -> void:
 	var tile_shape := RectangleShape2D.new()
 	tile_shape.size = Vector2(map_layer.tile_set.tile_size)
 	for cell in map_layer.get_used_cells():
-		if level_number == 2 and cell == ROCK_TILE_COORDS:
+		if level_number >= 2 and cell == ROCK_TILE_COORDS:
 			continue
 		var collision_shape := CollisionShape2D.new()
 		collision_shape.name = "Tile_%d_%d" % [cell.x, cell.y]
