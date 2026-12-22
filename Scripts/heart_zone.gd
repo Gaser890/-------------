@@ -10,8 +10,8 @@ func _ready() -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if (
 		not body.is_in_group("players")
-		or not body.has_method("take_one_heart_damage")
+		or not body.has_method("take_half_heart_damage")
 	):
 		return
-	if body.call("take_one_heart_damage"):
+	if body.call("take_half_heart_damage"):
 		queue_free()

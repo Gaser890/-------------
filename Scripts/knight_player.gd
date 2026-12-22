@@ -207,22 +207,22 @@ func take_damage(amount: int, source: Node2D = null) -> void:
 	)
 
 
-func take_half_heart_damage(source: Node2D = null) -> void:
-	_apply_damage(1, source)
+func take_half_heart_damage(source: Node2D = null) -> bool:
+	return _apply_damage(1, source, true)
 
 
 func _apply_damage(
 	amount_units: int,
 	source: Node2D = null,
 	bypass_cooldown := false
-) -> void:
+) -> bool:
 	if _is_dead or amount_units <= 0 or (_damage_cooldown > 0.0 and not bypass_cooldown):
-		return
+		return false
 	if is_instance_valid(source) and is_blocking():
 		sword_clash_sound.play()
-		return
+		return false
 	if is_instance_valid(source) and _is_safely_above(source):
-		return
+		return false
 	if is_instance_valid(source) and source.is_in_group("players"):
 		hit_sound.play()
 	health = maxi(health - amount_units, 0)
@@ -237,6 +237,7 @@ func _apply_damage(
 		_set_attack_enabled(false)
 		_hurt_animation_time_left = HURT_ANIMATION_DURATION
 		_play_animation(&"hurt", true)
+	return true
 
 
 func heal_half_heart() -> bool:

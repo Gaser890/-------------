@@ -165,7 +165,7 @@ func _show_win_message() -> void:
 	center.name = "WinMessage"
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var label := Label.new()
-	label.text = "You Win"
+	label.text = "Level 4 →" if level_number == 3 else "You win"
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	label.add_theme_font_size_override("font_size", 56)
