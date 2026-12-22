@@ -479,7 +479,6 @@ func _create_spike_hazard() -> void:
 		hazard.add_child(hazard_shape)
 
 	if _spike_tile_bounds.is_empty():
-		push_warning("No spike tiles were found in the level TileMapLayer.")
 		return
 
 	var damage_timer := Timer.new()
