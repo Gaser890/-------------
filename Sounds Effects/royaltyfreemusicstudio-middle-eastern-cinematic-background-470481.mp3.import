@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://vpqgp8gawir3"
+path="res://.godot/imported/royaltyfreemusicstudio-middle-eastern-cinematic-background-470481.mp3-597160583256270a2f4cb1f29322a2bd.mp3str"
+
+[deps]
+
+source_file="res://Sounds Effects/royaltyfreemusicstudio-middle-eastern-cinematic-background-470481.mp3"
+dest_files=["res://.godot/imported/royaltyfreemusicstudio-middle-eastern-cinematic-background-470481.mp3-597160583256270a2f4cb1f29322a2bd.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://4vpgysv37n24" path="res://Maps/Tilesetv3.png" id="4_y4dr7"]
 [ext_resource type="Texture2D" uid="uid://ciswtcwxbcaa6" path="res://Maps/2304.w026.n002.3514B.p1.3514.jpg" id="5_volcano"]
 [ext_resource type="Script" uid="uid://c5sv4gq5677vh" path="res://Scripts/level1.gd" id="6_level"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/emmraan-action-heavy-metal-loop-199587.mp3" id="7_level2_music"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_c5erv"]
 texture = ExtResource("4_y4dr7")
@@ -5570,6 +5571,10 @@ position = Vector2(1832, 64)
 shape = SubResource("FloorShape")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1107123699]
+
+[node name="Level2Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_level2_music")
+autoplay = true
 
 [node name="SpritesheetTileset" type="Sprite2D" parent="." unique_id=1733184120]
 position = Vector2(-2166, 1847)

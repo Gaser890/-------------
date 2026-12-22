@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://qrohejj4d3tx"
+path="res://.godot/imported/emmraan-action-heavy-metal-loop-199587.mp3-38fb3def0d44999b7b55a748b8b97899.mp3str"
+
+[deps]
+
+source_file="res://Sounds Effects/emmraan-action-heavy-metal-loop-199587.mp3"
+dest_files=["res://.godot/imported/emmraan-action-heavy-metal-loop-199587.mp3-38fb3def0d44999b7b55a748b8b97899.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

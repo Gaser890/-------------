@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://4vpgysv37n24" path="res://Maps/Tilesetv3.png" id="4_6lrky"]
 [ext_resource type="Texture2D" uid="uid://3ts5gxklryuc" path="res://Maps/Volcano_Packs/images/Spritesheet_tileset.png" id="5_xgp81"]
 [ext_resource type="Texture2D" uid="uid://dvfoveldjcmbt" path="res://Maps/Ice Map/Starter Tiles - Platformer/Starter Tiles Platformer/ice_background.png" id="6_1ktle"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/psychronic-breakpoint-triumph-468746.mp3" id="7_level4_music"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_glqn7"]
 load_path = "res://.godot/imported/IceSetGrid.png-894e29e04cd9117ef18b922afab0723e.ctex"
@@ -5593,3 +5594,7 @@ position = Vector2(1832, 64)
 shape = SubResource("FloorShape")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1107123699]
+
+[node name="Level4Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_level4_music")
+autoplay = true
