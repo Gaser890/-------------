@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://dx8lcw30hy4ge" path="res://Scripts/heart_zone.gd" id="5_heart_zone"]
 [ext_resource type="AudioStream" uid="uid://bvscjsbfvleu7" path="res://Sounds Effects/meraj_melody-cold-explore-cave-648197.mp3" id="6_level1_music"]
 [ext_resource type="AudioStream" uid="uid://b3pdqvrlmk6ox" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
+[ext_resource type="AudioStreamMP3" uid="uid://ryw5kn2nplme" path="res://Sounds Effects/emand_edroff-victory-bell-success-fanfare-576275.mp3" id="victory_sound"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vly50"]
 texture = ExtResource("1_4hvuo")
@@ -8034,9 +8035,9 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 func _on_body_entered(body: Node2D) -> void:
-	if body.is_in_group(\"players\"):
+	if body.is_in_group(\"players\") and bool(get_parent().get(\"level_cleared\")):
 		get_tree().root.set_meta(\"level1_player_count\", int(get_parent().get(\"player_count\")))
-		get_tree().change_scene_to_file(\"res://Scenes/level2.tscn\")"
+		get_tree().call_deferred(\"change_scene_to_file\", \"res://Scenes/level2.tscn\")"
 
 [sub_resource type="RectangleShape2D" id="Level1TransitionShape"]
 size = Vector2(96, 180)
@@ -8075,6 +8076,11 @@ shape = SubResource("FloorShape")
 [node name="Level1Music" type="AudioStreamPlayer" parent="." unique_id=2109799387]
 stream = ExtResource("6_level1_music")
 autoplay = true
+
+[node name="VictorySound" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("victory_sound")
+autoplay = false
 
 [node name="GameOverSound" type="AudioStreamPlayer" parent="." unique_id=2039262394]
 stream = ExtResource("game_over_sound")

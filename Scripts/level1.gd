@@ -2,7 +2,6 @@ extends Node2D
 
 const PLAYER_SCENE := preload("res://Scenes/knight_player.tscn")
 const ENEMY_SCENE: PackedScene = preload("res://Scenes/enemy.tscn")
-const HEART_PICKUP_SCENE: PackedScene = preload("res://Scenes/heart_pickup.tscn")
 const HEART_TEXTURE := preload("res://Assets/Hearts/PNG/basic/heart.png")
 const EMPTY_HEART_TEXTURE := preload("res://Assets/Hearts/PNG/basic/background.png")
 const HEART_LOSS_SHEET := preload("res://Assets/Hearts/PNG/animated/border/heart_animated_1.png")
@@ -38,16 +37,28 @@ const ENEMY_ENCOUNTERS: Array[Dictionary] = [
 		"x": 1780.0,
 	},
 	{
+		"trigger_x": 1650.0,
+		"kind": WOLVRINE_ENEMY,
+		"variant": 2,
+		"x": 2400.0,
+	},
+	{
 		"trigger_x": 2300.0,
 		"kind": WIZARD_ENEMY,
 		"variant": 2,
 		"x": 3100.0,
 	},
+	{
+		"trigger_x": 2800.0,
+		"kind": WOLVRINE_ENEMY,
+		"variant": 1,
+		"x": 3500.0,
+	},
 ]
 const MIN_PLAYER_SPAWN_GAP := 170.0
 const MIN_ENEMY_SPAWN_GAP := 112.0
 const MIN_SPIKE_SPAWN_GAP := 32.0
-const TOTAL_ENEMY_COUNT := 4
+const TOTAL_ENEMY_COUNT := 6
 
 @export_range(1, 3, 1) var player_count := 1
 @export_enum("Easy", "Normal", "Hard") var difficulty := 1
@@ -69,17 +80,21 @@ var _heart_loss_tweens: Dictionary = {}
 var _full_heart_halves: Array[Texture2D] = []
 var _empty_heart_halves: Array[Texture2D] = []
 var _spike_tile_bounds: Array[Rect2] = []
-var _player_down_labels: Dictionary = {}
 var _next_enemy_encounter := 0
 var _defeated_enemy_count := 0
 var _win_message_shown := false
-var _level2_transition_shown := false
 var is_dead := false
 var _game_over_player_slots: Dictionary = {}
+var level_cleared := false
+var _victory_sequence_finished := false
+var _victory_fallback_timer: Timer
 
 
 func _ready() -> void:
 	_configure_game_over_ui()
+	_configure_victory_audio()
+	_configure_transition_portal()
+	_configure_level_music()
 	_prepare_heart_textures()
 	_add_map_collisions()
 	_create_spike_hazard()
@@ -99,6 +114,7 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_update_camera(delta)
+	_keep_players_in_stage_bounds()
 	if level_number >= 2:
 		_damage_players_on_lava()
 	_update_enemy_encounters(delta)
@@ -140,23 +156,17 @@ func _spawn_enemy(enemy_data: Dictionary) -> void:
 	add_child(enemy)
 
 
-func _on_enemy_died(world_position: Vector2) -> void:
+func _on_enemy_died(_world_position: Vector2) -> void:
 	_defeated_enemy_count += 1
-	call_deferred("_spawn_health_pickup", world_position)
+	_heal_players_after_enemy_death()
 	if _defeated_enemy_count >= TOTAL_ENEMY_COUNT:
-		if level_number >= 3:
-			_show_win_message()
-		elif level_number == 1:
-			_show_level2_transition()
+		_handle_level_cleared()
 
 
-func _spawn_health_pickup(world_position: Vector2) -> void:
-	var pickup := HEART_PICKUP_SCENE.instantiate() as Area2D
-	if pickup == null:
-		push_error("Health pickup scene root must be an Area2D.")
-		return
-	add_child(pickup)
-	pickup.global_position = world_position + Vector2(0.0, -28.0)
+func _heal_players_after_enemy_death() -> void:
+	for player in _get_players():
+		if player.has_method("heal_half_heart"):
+			player.call("heal_half_heart")
 
 
 func _show_win_message() -> void:
@@ -177,28 +187,6 @@ func _show_win_message() -> void:
 	label.add_theme_constant_override("outline_size", 6)
 	center.add_child(label)
 	_get_or_create_hud().add_child(center)
-
-
-func _show_level2_transition() -> void:
-	if _level2_transition_shown:
-		return
-	_level2_transition_shown = true
-
-	var center := CenterContainer.new()
-	center.name = "Level2Transition"
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var button := Button.new()
-	button.text = "Level 2 →"
-	button.custom_minimum_size = Vector2(220.0, 72.0)
-	button.add_theme_font_size_override("font_size", 42)
-	button.pressed.connect(_change_to_level2)
-	center.add_child(button)
-	_get_or_create_hud().add_child(center)
-
-
-func _change_to_level2() -> void:
-	get_tree().root.set_meta("level1_player_count", player_count)
-	get_tree().change_scene_to_file("res://Scenes/level2.tscn")
 
 
 func _show_level_banner() -> void:
@@ -255,45 +243,12 @@ func _spawn_players() -> void:
 		var player := PLAYER_SCENE.instantiate()
 		player.set("player_slot", slot)
 		player.set("character_variant", slot)
-		player.set("max_health", 3)
+		player.set("max_health", 5.0)
+		player.set("starting_health", 3.0)
 		player.position = Vector2(273.0 + slot * 68.0, 576.0)
-		player.connect("player_died", _show_player_down_prompt)
-		player.connect("player_revived", _hide_player_down_prompt)
 		player.connect("player_game_over", _show_game_over_prompt)
 		add_child(player)
 		_add_player_health_bar(player, slot, selected_player_count)
-
-
-func _show_player_down_prompt(player_slot: int, can_revive: bool) -> void:
-	if not can_revive:
-		_hide_player_down_prompt(player_slot)
-		return
-
-	var label := _player_down_labels.get(player_slot) as Label
-	if label == null:
-		label = Label.new()
-		label.name = "Player%dDownPrompt" % (player_slot + 1)
-		label.anchor_left = 0.0
-		label.anchor_right = 1.0
-		label.offset_left = 10.0
-		label.offset_right = -10.0
-		label.offset_top = 180.0 + player_slot * 28.0
-		label.offset_bottom = 208.0 + player_slot * 28.0
-		label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		label.add_theme_font_size_override("font_size", 18)
-		label.add_theme_color_override("font_color", Color("#ff7777"))
-		label.add_theme_color_override("font_outline_color", Color.BLACK)
-		label.add_theme_constant_override("outline_size", 3)
-		_get_or_create_hud().add_child(label)
-		_player_down_labels[player_slot] = label
-	label.text = "P%d DOWN - Press R / START to revive" % (player_slot + 1)
-	label.show()
-
-
-func _hide_player_down_prompt(player_slot: int) -> void:
-	var label := _player_down_labels.get(player_slot) as Label
-	if label != null:
-		label.hide()
 
 
 func _show_game_over_prompt(player_slot: int) -> void:
@@ -303,9 +258,6 @@ func _show_game_over_prompt(player_slot: int) -> void:
 	if _game_over_player_slots.size() < _get_players().size():
 		return
 	is_dead = true
-
-	for label in _player_down_labels.values():
-		(label as Label).hide()
 
 	for music_name in ["Level1Music", "Level2Music", "Level3Music", "Level4Music"]:
 		var music := get_node_or_null(music_name) as AudioStreamPlayer
@@ -352,6 +304,117 @@ func _configure_game_over_ui() -> void:
 
 func _restart_level() -> void:
 	get_tree().change_scene_to_file("res://Scenes/level1.tscn")
+
+
+func _configure_victory_audio() -> void:
+	var victory_sound := get_node_or_null("VictorySound") as AudioStreamPlayer
+	if victory_sound == null:
+		push_error("VictorySound node is missing.")
+		return
+	victory_sound.process_mode = Node.PROCESS_MODE_ALWAYS
+	victory_sound.autoplay = false
+	var victory_stream := victory_sound.stream as AudioStreamMP3
+	if victory_stream != null:
+		victory_stream.loop = false
+
+
+func _configure_level_music() -> void:
+	var level_music := _get_level_music()
+	if level_music != null:
+		level_music.volume_db = -8.0
+
+
+func _configure_transition_portal() -> void:
+	var portal_name := ""
+	if level_number == 1:
+		portal_name = "Level1ToLevel2"
+	elif level_number == 2:
+		portal_name = "Level2ToLevel3"
+	elif level_number == 3:
+		portal_name = "Level4Portal"
+
+	if portal_name.is_empty():
+		return
+	var portal := get_node_or_null(portal_name) as Area2D
+	if portal == null:
+		return
+	portal.visible = false
+	portal.monitoring = false
+	portal.collision_mask = 0
+	portal.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _handle_level_cleared() -> void:
+	if level_cleared:
+		return
+	level_cleared = true
+	get_tree().paused = true
+
+	var level_music := _get_level_music()
+	if level_music != null:
+		level_music.stop()
+
+	var victory_sound := get_node_or_null("VictorySound") as AudioStreamPlayer
+	if victory_sound == null:
+		push_error("VictorySound node is missing.")
+		_finish_victory_sequence()
+		return
+
+	_victory_fallback_timer = Timer.new()
+	_victory_fallback_timer.name = "VictoryFallbackTimer"
+	_victory_fallback_timer.wait_time = 4.0
+	_victory_fallback_timer.one_shot = true
+	_victory_fallback_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_victory_fallback_timer.timeout.connect(_finish_victory_sequence)
+	add_child(_victory_fallback_timer)
+
+	victory_sound.finished.connect(_finish_victory_sequence, CONNECT_ONE_SHOT)
+	if victory_sound.stream == null:
+		push_error("VictorySound stream failed to load.")
+		_victory_fallback_timer.start()
+		return
+	victory_sound.play()
+	_victory_fallback_timer.start()
+
+
+func _finish_victory_sequence() -> void:
+	if _victory_sequence_finished:
+		return
+	_victory_sequence_finished = true
+	if is_instance_valid(_victory_fallback_timer):
+		_victory_fallback_timer.stop()
+	get_tree().paused = false
+	if level_number >= 3:
+		_show_win_message()
+	_enable_transition_portal()
+
+
+func _enable_transition_portal() -> void:
+	var portal_name := ""
+	if level_number == 1:
+		portal_name = "Level1ToLevel2"
+	elif level_number == 2:
+		portal_name = "Level2ToLevel3"
+	elif level_number == 3:
+		portal_name = "Level4Portal"
+
+	if portal_name.is_empty():
+		return
+	var portal := get_node_or_null(portal_name) as Area2D
+	if portal == null:
+		return
+	portal.process_mode = Node.PROCESS_MODE_INHERIT
+	portal.collision_mask = 2
+	portal.monitoring = true
+	portal.visible = true
+
+
+func _get_level_music() -> AudioStreamPlayer:
+	for music_name in ["Level1Music", "Level2Music", "Level3Music", "Level4Music"]:
+		var music := get_node_or_null(music_name) as AudioStreamPlayer
+		if music != null:
+			return music
+	return null
 
 
 func _add_player_health_bar(player: Node, slot: int, selected_player_count: int) -> void:
@@ -660,6 +723,25 @@ func _update_camera(_delta: float) -> void:
 	var _cam_y_offset := -180.0 if _scene_name.to_lower().contains("level3") else 0.0
 	game_camera.position = Vector2(leading_player_x, camera_vertical_position + _cam_y_offset)
 	
+
+func _keep_players_in_stage_bounds() -> void:
+	if camera_bounds == Rect2():
+		return
+
+	var left := to_global(camera_bounds.position).x
+	var right := to_global(camera_bounds.end).x
+	var player_margin := 20.0
+	for player in _get_players():
+		var clamped_x := clampf(
+			player.global_position.x,
+			left + player_margin,
+			right - player_margin
+		)
+		if not is_equal_approx(clamped_x, player.global_position.x):
+			player.global_position.x = clamped_x
+			if player is CharacterBody2D:
+				player.velocity.x = 0.0
+
 
 func _set_camera_limits() -> void:
 	game_camera.limit_left = floori(camera_bounds.position.x)

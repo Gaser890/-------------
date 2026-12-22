@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://c5sv4gq5677vh" path="res://Scripts/level1.gd" id="6_level"]
 [ext_resource type="AudioStreamMP3" path="res://Sounds Effects/royaltyfreemusicstudio-middle-eastern-cinematic-background-470481.mp3" id="7_level3_music"]
 [ext_resource type="AudioStreamMP3" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
+[ext_resource type="AudioStreamMP3" uid="uid://ryw5kn2nplme" path="res://Sounds Effects/emand_edroff-victory-bell-success-fanfare-576275.mp3" id="victory_sound"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_c5erv"]
 texture = ExtResource("4_y4dr7")
@@ -5536,7 +5537,7 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 func _on_body_entered(body: Node2D) -> void:
-	if _transition_started or not body.is_in_group(\"players\"):
+	if _transition_started or not body.is_in_group(\"players\") or not bool(get_parent().get(\"level_cleared\")):
 		return
 
 	_transition_started = true
@@ -5602,6 +5603,11 @@ shape = SubResource("FloorShape")
 [node name="Level3Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("7_level3_music")
 autoplay = true
+
+[node name="VictorySound" type="AudioStreamPlayer" parent="."]
+process_mode = 3
+stream = ExtResource("victory_sound")
+autoplay = false
 
 [node name="GameOverSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("game_over_sound")

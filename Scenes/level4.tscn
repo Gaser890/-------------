@@ -5,7 +5,8 @@
 [ext_resource type="Texture2D" uid="uid://3ts5gxklryuc" path="res://Maps/Volcano_Packs/images/Spritesheet_tileset.png" id="5_xgp81"]
 [ext_resource type="Texture2D" uid="uid://dvfoveldjcmbt" path="res://Maps/Ice Map/Starter Tiles - Platformer/Starter Tiles Platformer/ice_background.png" id="6_1ktle"]
 [ext_resource type="AudioStream" uid="uid://ianty2404ukq" path="res://Sounds Effects/psychronic-breakpoint-triumph-468746.mp3" id="7_level4_music"]
-[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
+[ext_resource type="AudioStream" uid="uid://b3pdqvrlmk6ox" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
+[ext_resource type="AudioStream" uid="uid://ryw5kn2nplme" path="res://Sounds Effects/emand_edroff-victory-bell-success-fanfare-576275.mp3" id="victory_sound"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_glqn7"]
 load_path = "res://.godot/imported/IceSetGrid.png-894e29e04cd9117ef18b922afab0723e.ctex"
@@ -5600,15 +5601,18 @@ shape = SubResource("FloorShape")
 stream = ExtResource("7_level4_music")
 autoplay = true
 
-[node name="GameOverSound" type="AudioStreamPlayer" parent="."]
+[node name="VictorySound" type="AudioStreamPlayer" parent="." unique_id=1512824102]
+process_mode = 3
+stream = ExtResource("victory_sound")
+
+[node name="GameOverSound" type="AudioStreamPlayer" parent="." unique_id=1895572835]
 stream = ExtResource("game_over_sound")
-autoplay = false
 
-[node name="GameOverUI" type="CanvasLayer" parent="."]
-visible = false
+[node name="GameOverUI" type="CanvasLayer" parent="." unique_id=941462138]
 layer = 100
+visible = false
 
-[node name="GameOverControl" type="Control" parent="GameOverUI"]
+[node name="GameOverControl" type="Control" parent="GameOverUI" unique_id=558130673]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -5616,7 +5620,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="GameOverLabel" type="Label" parent="GameOverUI/GameOverControl"]
+[node name="GameOverLabel" type="Label" parent="GameOverUI/GameOverControl" unique_id=1070546236]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -5629,12 +5633,12 @@ offset_right = 250.0
 offset_bottom = 20.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_font_sizes/font_size = 72
 text = "GAME OVER"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_font_sizes/font_size = 72
 
-[node name="RestartButton" type="Button" parent="GameOverUI/GameOverControl"]
+[node name="RestartButton" type="Button" parent="GameOverUI/GameOverControl" unique_id=1009199097]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5

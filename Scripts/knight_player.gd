@@ -45,11 +45,10 @@ const LIGHTNING_MAGE_ANIMATIONS := {
 
 @export_range(0, 2, 1) var player_slot := 0
 @export_range(0, 2, 1) var character_variant := 0
-@export_range(1, 3, 1) var max_health := 3
+@export_range(1, 5, 0.5) var max_health := 5.0
+@export_range(1, 5, 0.5) var starting_health := 3.0
 
 signal health_changed(current_health: int, maximum_health: int)
-signal player_died(player_slot: int, can_revive: bool)
-signal player_revived(player_slot: int)
 signal player_game_over(player_slot: int)
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
@@ -65,7 +64,6 @@ var health := 6
 var _jumps_used := 0
 var _action_locked := false
 var _is_dead := false
-var _revive_used := false
 var _attack_windup_left := 0.0
 var _attack_time_left := 0.0
 var _hurt_animation_time_left := 0.0
@@ -82,7 +80,7 @@ func _ready() -> void:
 	_build_animations()
 	if character_variant == 2:
 		sprite.position.y = -64.0
-	health = _maximum_health_units()
+	health = int(mini(starting_health, max_health) * HEALTH_UNITS_PER_HEART)
 	health_changed.emit(health, _maximum_health_units())
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	_select_joypad()
@@ -117,10 +115,6 @@ func _physics_process(delta: float) -> void:
 		_attack_time_left -= delta
 		if _attack_time_left <= 0.0:
 			_set_attack_enabled(false)
-
-	if _action_just_pressed("revive") and _is_dead:
-		revive()
-		return
 
 	if _is_dead:
 		move_and_slide()
@@ -258,7 +252,7 @@ func take_one_heart_damage() -> bool:
 
 
 func _maximum_health_units() -> int:
-	return max_health * HEALTH_UNITS_PER_HEART
+	return int(max_health * HEALTH_UNITS_PER_HEART)
 
 
 func is_blocking() -> bool:
@@ -278,9 +272,7 @@ func die() -> void:
 	_is_dead = true
 	health = 0
 	health_changed.emit(health, _maximum_health_units())
-	player_died.emit(player_slot, not _revive_used)
-	if _revive_used:
-		player_game_over.emit(player_slot)
+	player_game_over.emit(player_slot)
 	_action_locked = true
 	_attack_windup_left = 0.0
 	_attack_time_left = 0.0
@@ -288,23 +280,6 @@ func die() -> void:
 	_set_attack_enabled(false)
 	velocity = Vector2.ZERO
 	_play_animation(&"dead")
-
-
-func revive() -> void:
-	if not _is_dead or _revive_used:
-		return
-	_revive_used = true
-	_is_dead = false
-	_action_locked = false
-	health = _maximum_health_units()
-	_damage_cooldown = 0.0
-	_attack_windup_left = 0.0
-	_attack_time_left = 0.0
-	_hurt_animation_time_left = 0.0
-	health_changed.emit(health, _maximum_health_units())
-	velocity = Vector2.ZERO
-	_play_animation(&"idle")
-	player_revived.emit(player_slot)
 
 
 func _start_attack(animation_name: StringName) -> void:
@@ -430,8 +405,6 @@ func _joypad_button_for_action(action_name: String) -> int:
 			return JOY_BUTTON_Y
 		"attack_3":
 			return JOY_BUTTON_B
-		"revive":
-			return JOY_BUTTON_START
 		"defend":
 			return JOY_BUTTON_LEFT_SHOULDER
 		"protect":
@@ -547,26 +520,26 @@ func _configure_inputs() -> void:
 			"move_left": [KEY_A], "move_right": [KEY_D], "move_up": [KEY_W], "move_down": [KEY_S],
 			"jump": [KEY_SPACE], "run": [KEY_SHIFT], "attack_1": [KEY_Z], "attack_2": [KEY_X],
 			"attack_3": [KEY_C], "defend": [KEY_Q], "protect": [KEY_E], "hurt_test": [KEY_H],
-			"death_test": [KEY_T], "revive": [KEY_R],
+			"death_test": [KEY_T],
 		},
 		{
 			"move_left": [KEY_LEFT], "move_right": [KEY_RIGHT], "move_up": [KEY_UP], "move_down": [KEY_DOWN],
 			"jump": [KEY_KP_0], "run": [KEY_KP_5], "attack_1": [KEY_KP_1], "attack_2": [KEY_KP_2],
 			"attack_3": [KEY_KP_3], "defend": [KEY_KP_7], "protect": [KEY_KP_9],
-			"hurt_test": [KEY_KP_MULTIPLY], "death_test": [KEY_KP_SUBTRACT], "revive": [KEY_KP_PERIOD],
+			"hurt_test": [KEY_KP_MULTIPLY], "death_test": [KEY_KP_SUBTRACT],
 		},
 		{
 			"move_left": [KEY_J], "move_right": [KEY_L], "move_up": [KEY_I], "move_down": [KEY_K],
 			"jump": [KEY_B], "run": [KEY_N], "attack_1": [KEY_U], "attack_2": [KEY_O],
 			"attack_3": [KEY_P], "defend": [KEY_SEMICOLON], "protect": [KEY_APOSTROPHE],
-			"hurt_test": [KEY_Y], "death_test": [KEY_M], "revive": [KEY_COMMA],
+			"hurt_test": [KEY_Y], "death_test": [KEY_M],
 		},
 	]
 	var layout: Dictionary = keyboard_layouts[player_slot]
 	var actions: Array[String] = [
 		"move_left", "move_right", "move_up", "move_down", "jump", "run",
 		"attack_1", "attack_2", "attack_3", "defend", "protect",
-		"hurt_test", "death_test", "revive",
+		"hurt_test", "death_test",
 	]
 	for action_name in actions:
 		var action := _action(action_name)

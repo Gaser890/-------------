@@ -135,7 +135,6 @@ var _facing := 1.0
 var _activation_range := -1.0
 var _awakened := true
 var _dead := false
-var _rng := RandomNumberGenerator.new()
 
 
 func configure(
@@ -161,7 +160,6 @@ func _ready() -> void:
 	attack_shape.set_deferred("disabled", true)
 	attack_area.body_entered.connect(_on_attack_body_entered)
 	charge_effect.hide()
-	_rng.randomize()
 	_configure_spell_animations()
 	var frames := _build_animations()
 	sprite.sprite_frames = frames
@@ -302,7 +300,11 @@ func _update_wolvrine(distance: float) -> void:
 		_play(&"idle")
 		return
 
-	if distance <= 88.0 and _attack_cooldown <= 0.0:
+	if (
+		distance <= 88.0
+		and _attack_cooldown <= 0.0
+		and not _another_enemy_is_acting()
+	):
 		_start_wolvrine_attack()
 		return
 	if (
@@ -366,8 +368,17 @@ func _update_wizard(distance: float) -> void:
 		velocity.x = 0.0
 		_play(&"idle")
 
-	if _attack_cooldown <= 0.0:
+	if _attack_cooldown <= 0.0 and not _another_enemy_is_acting():
 		_start_wizard_cast(_should_use_special(distance))
+
+
+func _another_enemy_is_acting() -> bool:
+	for enemy in get_tree().get_nodes_in_group("enemies"):
+		if enemy == self or not (enemy is CharacterBody2D):
+			continue
+		if int(enemy.get("_action")) != Action.NONE:
+			return true
+	return false
 
 
 func _target_is_approaching() -> bool:
@@ -488,8 +499,7 @@ func _launch_spell() -> void:
 	var target_body := _target as CharacterBody2D
 	target_position += target_body.velocity * float(stats["aim_lead"])
 	var direction := (target_position - origin).normalized()
-	var spread := deg_to_rad(float(stats["accuracy_spread"]))
-	direction = direction.rotated(_rng.randf_range(-spread, spread)).normalized()
+	direction = direction.normalized()
 
 	var damage := int(stats["projectile_damage"])
 	var splash_radius := 0.0
