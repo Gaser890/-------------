@@ -4,9 +4,9 @@
 [ext_resource type="Texture2D" uid="uid://cmn6kjy3727lb" path="res://Maps/y1cVuL.png" id="2_lyd6k"]
 [ext_resource type="Script" uid="uid://c5sv4gq5677vh" path="res://Scripts/level1.gd" id="3_level"]
 [ext_resource type="Texture2D" uid="uid://4vpgysv37n24" path="res://Maps/Tilesetv3.png" id="4_y4dr7"]
-[ext_resource type="Script" path="res://Scripts/heart_zone.gd" id="5_heart_zone"]
-[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/meraj_melody-cold-explore-cave-648197.mp3" id="6_level1_music"]
-[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
+[ext_resource type="Script" uid="uid://dx8lcw30hy4ge" path="res://Scripts/heart_zone.gd" id="5_heart_zone"]
+[ext_resource type="AudioStream" uid="uid://bvscjsbfvleu7" path="res://Sounds Effects/meraj_melody-cold-explore-cave-648197.mp3" id="6_level1_music"]
+[ext_resource type="AudioStream" uid="uid://b3pdqvrlmk6ox" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vly50"]
 texture = ExtResource("1_4hvuo")
@@ -8027,12 +8027,6 @@ sources/1 = SubResource("TileSetAtlasSource_c5erv")
 [sub_resource type="RectangleShape2D" id="FloorShape"]
 size = Vector2(4096, 96)
 
-[sub_resource type="RectangleShape2D" id="Level1TransitionShape"]
-size = Vector2(96, 180)
-
-[sub_resource type="RectangleShape2D" id="Knight1HeartZoneShape"]
-size = Vector2(96, 80)
-
 [sub_resource type="GDScript" id="Level1TransitionScript"]
 script/source = "extends Area2D
 
@@ -8044,7 +8038,13 @@ func _on_body_entered(body: Node2D) -> void:
 		get_tree().root.set_meta(\"level1_player_count\", int(get_parent().get(\"player_count\")))
 		get_tree().change_scene_to_file(\"res://Scenes/level2.tscn\")"
 
-[node name="Node2D" type="Node2D" unique_id=692951027]
+[sub_resource type="RectangleShape2D" id="Level1TransitionShape"]
+size = Vector2(96, 180)
+
+[sub_resource type="RectangleShape2D" id="Knight1HeartZoneShape"]
+size = Vector2(96, 80)
+
+[node name="Node2D2" type="Node2D" unique_id=692951027]
 script = ExtResource("3_level")
 
 [node name="8BitPixelGraphicBlueSkyBackgroundWithCloudsVector" type="Sprite2D" parent="." unique_id=765249029]
@@ -8072,19 +8072,18 @@ shape = SubResource("FloorShape")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1107123699]
 
-[node name="Level1Music" type="AudioStreamPlayer" parent="."]
+[node name="Level1Music" type="AudioStreamPlayer" parent="." unique_id=2109799387]
 stream = ExtResource("6_level1_music")
 autoplay = true
 
-[node name="GameOverSound" type="AudioStreamPlayer" parent="."]
+[node name="GameOverSound" type="AudioStreamPlayer" parent="." unique_id=2039262394]
 stream = ExtResource("game_over_sound")
-autoplay = false
 
-[node name="GameOverUI" type="CanvasLayer" parent="."]
-visible = false
+[node name="GameOverUI" type="CanvasLayer" parent="." unique_id=1228014218]
 layer = 100
+visible = false
 
-[node name="GameOverControl" type="Control" parent="GameOverUI"]
+[node name="GameOverControl" type="Control" parent="GameOverUI" unique_id=1545381920]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -8092,7 +8091,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="GameOverLabel" type="Label" parent="GameOverUI/GameOverControl"]
+[node name="GameOverLabel" type="Label" parent="GameOverUI/GameOverControl" unique_id=862700040]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -8105,12 +8104,12 @@ offset_right = 250.0
 offset_bottom = 20.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_font_sizes/font_size = 72
 text = "GAME OVER"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_font_sizes/font_size = 72
 
-[node name="RestartButton" type="Button" parent="GameOverUI/GameOverControl"]
+[node name="RestartButton" type="Button" parent="GameOverUI/GameOverControl" unique_id=450234121]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
