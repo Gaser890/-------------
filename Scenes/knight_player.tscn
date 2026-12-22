@@ -1,7 +1,9 @@
-[gd_scene load_steps=5 format=3]
+[gd_scene load_steps=7 format=3]
 
 [ext_resource type="Script" path="res://Scripts/knight_player.gd" id="1_player"]
 [ext_resource type="AudioStreamMP3" path="res://Sounds Effects/universfield-cinematic-impact-hit-352702.mp3" id="2_hit_sound"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/musicholder-sword-sound-260274.mp3" id="3_sword_hit_sound"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/dragon-studio-sword-clashhit-393837.mp3" id="4_sword_clash_sound"]
 
 [sub_resource type="CapsuleShape2D" id="Capsule_body"]
 radius = 14.0
@@ -36,3 +38,9 @@ disabled = true
 
 [node name="HitSound" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("2_hit_sound")
+
+[node name="SwordHitSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_sword_hit_sound")
+
+[node name="SwordClashSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("4_sword_clash_sound")

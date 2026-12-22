@@ -225,19 +225,20 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 
-func take_damage(amount: int) -> void:
+func take_damage(amount: int) -> bool:
 	if _dead or amount <= 0 or _damage_cooldown > 0.0:
-		return
+		return false
 	hit_sound.play()
 	health = maxi(health - amount, 0)
 	_damage_cooldown = 0.12
 	if health == 0:
 		_die()
-		return
+		return true
 	_end_action()
 	_hit_reaction_timer = 0.28
 	velocity.x = 0.0
 	_play(&"hurt", true)
+	return true
 
 
 func _settings() -> Dictionary:
@@ -540,8 +541,6 @@ func _on_attack_body_entered(body: Node2D) -> void:
 	if _hit_players.has(body_id):
 		return
 	_hit_players[body_id] = true
-	if body.has_method("is_blocking") and bool(body.call("is_blocking")):
-		return
 	body.call("take_damage", _current_damage, self)
 
 

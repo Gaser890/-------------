@@ -55,6 +55,8 @@ signal player_revived(player_slot: int)
 @onready var attack_hitbox: Area2D = $AttackHitbox
 @onready var attack_shape: CollisionShape2D = $AttackHitbox/CollisionShape2D
 @onready var hit_sound: AudioStreamPlayer = $HitSound
+@onready var sword_hit_sound: AudioStreamPlayer = $SwordHitSound
+@onready var sword_clash_sound: AudioStreamPlayer = $SwordClashSound
 
 var facing := 1.0
 var health := 6
@@ -201,7 +203,10 @@ func _apply_damage(
 ) -> void:
 	if _is_dead or amount_units <= 0 or (_damage_cooldown > 0.0 and not bypass_cooldown):
 		return
-	if is_instance_valid(source) and (is_blocking() or _is_safely_above(source)):
+	if is_instance_valid(source) and is_blocking():
+		sword_clash_sound.play()
+		return
+	if is_instance_valid(source) and _is_safely_above(source):
 		return
 	if is_instance_valid(source):
 		hit_sound.play()
@@ -306,8 +311,12 @@ func _on_animation_finished() -> void:
 func _on_attack_hitbox_body_entered(body: Node2D) -> void:
 	if body == self or body.is_in_group("players"):
 		return
+	if body.has_method("is_blocking") and bool(body.call("is_blocking")):
+		sword_clash_sound.play()
+		return
 	if body.has_method("take_damage"):
-		body.take_damage(1)
+		if body.take_damage(1):
+			sword_hit_sound.play()
 
 
 func _set_attack_enabled(enabled: bool) -> void:
