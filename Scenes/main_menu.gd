@@ -1,6 +1,9 @@
 extends Control
 
 const GAME_SCENE := preload("res://Scenes/level1.tscn")
+const LOAD_COMPLETE_SOUND := preload(
+	"res://Sounds Effects/vadim_makes_sound-game-ui-confirm-selection-sound-2-547852.mp3"
+)
 
 var player_count_option: OptionButton
 var difficulty_option: OptionButton
@@ -185,3 +188,13 @@ func _start_game() -> void:
 	get_tree().current_scene = game
 	if previous_scene != null:
 		previous_scene.queue_free()
+
+	_play_load_complete_sound()
+
+
+func _play_load_complete_sound() -> void:
+	var sound := AudioStreamPlayer.new()
+	sound.stream = LOAD_COMPLETE_SOUND
+	sound.finished.connect(sound.queue_free)
+	get_tree().root.add_child(sound)
+	sound.play()
