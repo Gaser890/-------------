@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://3ts5gxklryuc" path="res://Maps/Volcano_Packs/images/Spritesheet_tileset.png" id="5_xgp81"]
 [ext_resource type="Texture2D" uid="uid://dvfoveldjcmbt" path="res://Maps/Ice Map/Starter Tiles - Platformer/Starter Tiles Platformer/ice_background.png" id="6_1ktle"]
 [ext_resource type="AudioStream" uid="uid://ianty2404ukq" path="res://Sounds Effects/psychronic-breakpoint-triumph-468746.mp3" id="7_level4_music"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
 
 [sub_resource type="CompressedTexture2D" id="CompressedTexture2D_glqn7"]
 load_path = "res://.godot/imported/IceSetGrid.png-894e29e04cd9117ef18b922afab0723e.ctex"
@@ -5598,3 +5599,52 @@ shape = SubResource("FloorShape")
 [node name="Level4Music" type="AudioStreamPlayer" parent="." unique_id=2127500463]
 stream = ExtResource("7_level4_music")
 autoplay = true
+
+[node name="GameOverSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("game_over_sound")
+autoplay = false
+
+[node name="GameOverUI" type="CanvasLayer" parent="."]
+visible = false
+layer = 100
+
+[node name="GameOverControl" type="Control" parent="GameOverUI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GameOverLabel" type="Label" parent="GameOverUI/GameOverControl"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = -100.0
+offset_right = 250.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "GAME OVER"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 72
+
+[node name="RestartButton" type="Button" parent="GameOverUI/GameOverControl"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 40.0
+offset_right = 100.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Restart"

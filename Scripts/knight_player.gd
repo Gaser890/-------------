@@ -48,8 +48,9 @@ const LIGHTNING_MAGE_ANIMATIONS := {
 @export_range(1, 3, 1) var max_health := 3
 
 signal health_changed(current_health: int, maximum_health: int)
-signal player_died(player_slot: int)
+signal player_died(player_slot: int, can_revive: bool)
 signal player_revived(player_slot: int)
+signal player_game_over(player_slot: int)
 
 @onready var sprite: AnimatedSprite2D = $AnimatedSprite2D
 @onready var attack_hitbox: Area2D = $AttackHitbox
@@ -64,6 +65,7 @@ var health := 6
 var _jumps_used := 0
 var _action_locked := false
 var _is_dead := false
+var _revive_used := false
 var _attack_windup_left := 0.0
 var _attack_time_left := 0.0
 var _hurt_animation_time_left := 0.0
@@ -276,7 +278,9 @@ func die() -> void:
 	_is_dead = true
 	health = 0
 	health_changed.emit(health, _maximum_health_units())
-	player_died.emit(player_slot)
+	player_died.emit(player_slot, not _revive_used)
+	if _revive_used:
+		player_game_over.emit(player_slot)
 	_action_locked = true
 	_attack_windup_left = 0.0
 	_attack_time_left = 0.0
@@ -287,6 +291,9 @@ func die() -> void:
 
 
 func revive() -> void:
+	if not _is_dead or _revive_used:
+		return
+	_revive_used = true
 	_is_dead = false
 	_action_locked = false
 	health = _maximum_health_units()

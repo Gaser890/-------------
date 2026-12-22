@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://ciswtcwxbcaa6" path="res://Maps/2304.w026.n002.3514B.p1.3514.jpg" id="5_volcano"]
 [ext_resource type="Script" uid="uid://c5sv4gq5677vh" path="res://Scripts/level1.gd" id="6_level"]
 [ext_resource type="AudioStreamMP3" path="res://Sounds Effects/royaltyfreemusicstudio-middle-eastern-cinematic-background-470481.mp3" id="7_level3_music"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_c5erv"]
 texture = ExtResource("4_y4dr7")
@@ -5526,6 +5527,25 @@ sources/3 = SubResource("TileSetAtlasSource_wxvw1")
 [sub_resource type="RectangleShape2D" id="FloorShape"]
 size = Vector2(4096, 96)
 
+[sub_resource type="GDScript" id="Level4TransitionScript"]
+script/source = "extends Area2D
+
+var _transition_started := false
+
+func _ready() -> void:
+	body_entered.connect(_on_body_entered)
+
+func _on_body_entered(body: Node2D) -> void:
+	if _transition_started or not body.is_in_group(\"players\"):
+		return
+
+	_transition_started = true
+	get_node(\"../Level3Music\").stop()
+	get_tree().call_deferred(\"change_scene_to_file\", \"res://Scenes/Level4.tscn\")"
+
+[sub_resource type="RectangleShape2D" id="Level4PortalShape"]
+size = Vector2(96, 180)
+
 [node name="Node2D" type="Node2D" unique_id=692951027]
 position = Vector2(-300, 300)
 script = ExtResource("6_level")
@@ -5583,6 +5603,64 @@ shape = SubResource("FloorShape")
 stream = ExtResource("7_level3_music")
 autoplay = true
 
+[node name="GameOverSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("game_over_sound")
+autoplay = false
+
+[node name="GameOverUI" type="CanvasLayer" parent="."]
+visible = false
+layer = 100
+
+[node name="GameOverControl" type="Control" parent="GameOverUI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GameOverLabel" type="Label" parent="GameOverUI/GameOverControl"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = -100.0
+offset_right = 250.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "GAME OVER"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 72
+
+[node name="RestartButton" type="Button" parent="GameOverUI/GameOverControl"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 40.0
+offset_right = 100.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Restart"
+
 [node name="SpritesheetTileset" type="Sprite2D" parent="." unique_id=1733184120]
 position = Vector2(-2166, 1847)
 texture = ExtResource("4_dlanv")
+
+[node name="Level4Portal" type="Area2D" parent="." unique_id=202612005]
+position = Vector2(3760, 510)
+collision_layer = 0
+collision_mask = 2
+script = SubResource("Level4TransitionScript")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Level4Portal" unique_id=202612006]
+shape = SubResource("Level4PortalShape")

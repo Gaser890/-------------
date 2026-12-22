@@ -6,6 +6,7 @@
 [ext_resource type="Texture2D" uid="uid://4vpgysv37n24" path="res://Maps/Tilesetv3.png" id="4_y4dr7"]
 [ext_resource type="Script" path="res://Scripts/heart_zone.gd" id="5_heart_zone"]
 [ext_resource type="AudioStreamMP3" path="res://Sounds Effects/meraj_melody-cold-explore-cave-648197.mp3" id="6_level1_music"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vly50"]
 texture = ExtResource("1_4hvuo")
@@ -8074,6 +8075,55 @@ shape = SubResource("FloorShape")
 [node name="Level1Music" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("6_level1_music")
 autoplay = true
+
+[node name="GameOverSound" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("game_over_sound")
+autoplay = false
+
+[node name="GameOverUI" type="CanvasLayer" parent="."]
+visible = false
+layer = 100
+
+[node name="GameOverControl" type="Control" parent="GameOverUI"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="GameOverLabel" type="Label" parent="GameOverUI/GameOverControl"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = -100.0
+offset_right = 250.0
+offset_bottom = 20.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "GAME OVER"
+horizontal_alignment = 1
+vertical_alignment = 1
+theme_override_font_sizes/font_size = 72
+
+[node name="RestartButton" type="Button" parent="GameOverUI/GameOverControl"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -100.0
+offset_top = 40.0
+offset_right = 100.0
+offset_bottom = 100.0
+grow_horizontal = 2
+grow_vertical = 2
+text = "Restart"
 
 [node name="Level1ToLevel2" type="Area2D" parent="." unique_id=188728145]
 position = Vector2(3760, 510)

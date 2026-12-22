@@ -74,9 +74,12 @@ var _next_enemy_encounter := 0
 var _defeated_enemy_count := 0
 var _win_message_shown := false
 var _level2_transition_shown := false
+var is_dead := false
+var _game_over_player_slots: Dictionary = {}
 
 
 func _ready() -> void:
+	_configure_game_over_ui()
 	_prepare_heart_textures()
 	_add_map_collisions()
 	_create_spike_hazard()
@@ -256,11 +259,16 @@ func _spawn_players() -> void:
 		player.position = Vector2(273.0 + slot * 68.0, 576.0)
 		player.connect("player_died", _show_player_down_prompt)
 		player.connect("player_revived", _hide_player_down_prompt)
+		player.connect("player_game_over", _show_game_over_prompt)
 		add_child(player)
 		_add_player_health_bar(player, slot, selected_player_count)
 
 
-func _show_player_down_prompt(player_slot: int) -> void:
+func _show_player_down_prompt(player_slot: int, can_revive: bool) -> void:
+	if not can_revive:
+		_hide_player_down_prompt(player_slot)
+		return
+
 	var label := _player_down_labels.get(player_slot) as Label
 	if label == null:
 		label = Label.new()
@@ -286,6 +294,64 @@ func _hide_player_down_prompt(player_slot: int) -> void:
 	var label := _player_down_labels.get(player_slot) as Label
 	if label != null:
 		label.hide()
+
+
+func _show_game_over_prompt(player_slot: int) -> void:
+	if is_dead:
+		return
+	_game_over_player_slots[player_slot] = true
+	if _game_over_player_slots.size() < _get_players().size():
+		return
+	is_dead = true
+
+	for label in _player_down_labels.values():
+		(label as Label).hide()
+
+	for music_name in ["Level1Music", "Level2Music", "Level3Music", "Level4Music"]:
+		var music := get_node_or_null(music_name) as AudioStreamPlayer
+		if music != null:
+			music.stop()
+
+	var game_over_sound := get_node_or_null("GameOverSound") as AudioStreamPlayer
+	if game_over_sound == null:
+		push_error("GameOverSound node is missing.")
+	else:
+		var game_over_stream := game_over_sound.stream as AudioStreamMP3
+		if game_over_stream != null:
+			game_over_stream.loop = false
+		game_over_sound.play()
+
+	var game_over_ui := get_node_or_null("GameOverUI") as CanvasLayer
+	if game_over_ui == null:
+		push_error("GameOverUI node is missing.")
+	else:
+		game_over_ui.visible = true
+
+	for player in _get_players():
+		player.process_mode = Node.PROCESS_MODE_DISABLED
+
+
+func _configure_game_over_ui() -> void:
+	var game_over_ui := get_node_or_null("GameOverUI") as CanvasLayer
+	if game_over_ui != null:
+		game_over_ui.visible = false
+
+	var game_over_sound := get_node_or_null("GameOverSound") as AudioStreamPlayer
+	if game_over_sound != null:
+		var game_over_stream := game_over_sound.stream as AudioStreamMP3
+		if game_over_stream != null:
+			game_over_stream.loop = false
+		game_over_sound.autoplay = false
+
+	var restart_button := get_node_or_null(
+		"GameOverUI/GameOverControl/RestartButton"
+	) as Button
+	if restart_button != null:
+		restart_button.pressed.connect(_restart_level)
+
+
+func _restart_level() -> void:
+	get_tree().change_scene_to_file("res://Scenes/level1.tscn")
 
 
 func _add_player_health_bar(player: Node, slot: int, selected_player_count: int) -> void:
