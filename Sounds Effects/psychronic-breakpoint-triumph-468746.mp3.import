@@ -2,7 +2,7 @@
 
 importer="mp3"
 type="AudioStreamMP3"
-uid="uid://cnqoqwo52a68a"
+uid="uid://ianty2404ukq"
 path="res://.godot/imported/psychronic-breakpoint-triumph-468746.mp3-6485e7e3dc47b177526479136ce4248b.mp3str"
 
 [deps]
@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/psychronic-breakpoint-triumph-468746.mp3-6485
 
 [params]
 
-loop=true
+loop=false
 loop_offset=0
 bpm=0
 beat_count=0

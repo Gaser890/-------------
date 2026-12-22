@@ -5,6 +5,7 @@
 [ext_resource type="Texture2D" uid="uid://blgpy5gl57g2o" path="res://Characters/cartoon-landscape-arid-desolated-nature.jpg" id="5_cartoon"]
 [ext_resource type="Texture2D" uid="uid://ciswtcwxbcaa6" path="res://Maps/2304.w026.n002.3514B.p1.3514.jpg" id="5_volcano"]
 [ext_resource type="Script" uid="uid://c5sv4gq5677vh" path="res://Scripts/level1.gd" id="6_level"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/royaltyfreemusicstudio-middle-eastern-cinematic-background-470481.mp3" id="7_level3_music"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_c5erv"]
 texture = ExtResource("4_y4dr7")
@@ -5577,6 +5578,10 @@ position = Vector2(1832, 64)
 shape = SubResource("FloorShape")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1107123699]
+
+[node name="Level3Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_level3_music")
+autoplay = true
 
 [node name="SpritesheetTileset" type="Sprite2D" parent="." unique_id=1733184120]
 position = Vector2(-2166, 1847)

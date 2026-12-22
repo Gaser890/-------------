@@ -2,7 +2,7 @@
 
 importer="mp3"
 type="AudioStreamMP3"
-uid="uid://vpqgp8gawir3"
+uid="uid://b5wft20ybr8en"
 path="res://.godot/imported/royaltyfreemusicstudio-middle-eastern-cinematic-background-470481.mp3-597160583256270a2f4cb1f29322a2bd.mp3str"
 
 [deps]
@@ -12,7 +12,7 @@ dest_files=["res://.godot/imported/royaltyfreemusicstudio-middle-eastern-cinemat
 
 [params]
 
-loop=false
+loop=true
 loop_offset=0
 bpm=0
 beat_count=0

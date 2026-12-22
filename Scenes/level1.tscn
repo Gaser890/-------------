@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://c5sv4gq5677vh" path="res://Scripts/level1.gd" id="3_level"]
 [ext_resource type="Texture2D" uid="uid://4vpgysv37n24" path="res://Maps/Tilesetv3.png" id="4_y4dr7"]
 [ext_resource type="Script" path="res://Scripts/heart_zone.gd" id="5_heart_zone"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/meraj_melody-cold-explore-cave-648197.mp3" id="6_level1_music"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vly50"]
 texture = ExtResource("1_4hvuo")
@@ -8069,6 +8070,10 @@ position = Vector2(1832, 64)
 shape = SubResource("FloorShape")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1107123699]
+
+[node name="Level1Music" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("6_level1_music")
+autoplay = true
 
 [node name="Level1ToLevel2" type="Area2D" parent="." unique_id=188728145]
 position = Vector2(3760, 510)
