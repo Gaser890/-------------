@@ -2,6 +2,7 @@ extends Node2D
 
 const PLAYER_SCENE := preload("res://Scenes/knight_player.tscn")
 const ENEMY_SCENE: PackedScene = preload("res://Scenes/enemy.tscn")
+const PAUSE_MENU_SCENE: PackedScene = preload("res://Scenes/pause_menu.tscn")
 const HEART_TEXTURE := preload("res://Assets/Hearts/PNG/basic/heart.png")
 const EMPTY_HEART_TEXTURE := preload("res://Assets/Hearts/PNG/basic/background.png")
 const HEART_LOSS_SHEET := preload("res://Assets/Hearts/PNG/animated/border/heart_animated_1.png")
@@ -63,6 +64,7 @@ const TOTAL_ENEMY_COUNT := 6
 @export_range(1, 3, 1) var player_count := 1
 @export_enum("Easy", "Normal", "Hard") var difficulty := 1
 @export_range(1, 2, 1) var level_number := 1
+@export_range(0.0, 4000.0, 1.0) var initial_enemy_spawn_x := 520.0
 
 @onready var map_layer: TileMapLayer = $TileMapLayer
 @onready var floor_collision := get_node_or_null("WorldFloor/CollisionShape2D") as CollisionShape2D
@@ -107,9 +109,13 @@ func _ready() -> void:
 		_create_lava_hazard()
 		map_layer.erase_cell(ROCK_TILE_COORDS)
 	_setup_camera()
-	_spawn_enemy(INITIAL_ENEMY)
+	var initial_enemy := INITIAL_ENEMY.duplicate()
+	initial_enemy["x"] = initial_enemy_spawn_x
+	_spawn_enemy(initial_enemy)
 	if level_number >= 2:
 		_show_level_banner()
+	var pause_menu := PAUSE_MENU_SCENE.instantiate()
+	add_child(pause_menu)
 
 
 func _process(delta: float) -> void:
@@ -322,6 +328,8 @@ func _configure_level_music() -> void:
 	var level_music := _get_level_music()
 	if level_music != null:
 		level_music.volume_db = -8.0
+		if not level_music.playing:
+			level_music.play()
 
 
 func _configure_transition_portal() -> void:

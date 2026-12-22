@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://wr0bkbpadlj"
-path="res://.godot/imported/Minotaur - Sprite Sheet.png-58332c5ee4e309394a8124e01e40774e.ctex"
+uid="uid://dj6fpsopmf878"
+path="res://.godot/imported/a_clean_high_resolution_pixel_art_sprite_sheet_im.png-8d42db7555ac105e1085ad72a21fa270.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Final boss/Final boss/Minotaur - Sprite Sheet.png"
-dest_files=["res://.godot/imported/Minotaur - Sprite Sheet.png-58332c5ee4e309394a8124e01e40774e.ctex"]
+source_file="res://Final boss/Final boss/a_clean_high_resolution_pixel_art_sprite_sheet_im.png"
+dest_files=["res://.godot/imported/a_clean_high_resolution_pixel_art_sprite_sheet_im.png-8d42db7555ac105e1085ad72a21fa270.ctex"]
 
 [params]
 

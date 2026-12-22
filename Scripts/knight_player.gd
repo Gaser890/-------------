@@ -519,39 +519,34 @@ func _configure_inputs() -> void:
 		{
 			"move_left": [KEY_A], "move_right": [KEY_D], "move_up": [KEY_W], "move_down": [KEY_S],
 			"jump": [KEY_SPACE], "run": [KEY_SHIFT], "attack_1": [KEY_Z], "attack_2": [KEY_X],
-			"attack_3": [KEY_C], "defend": [KEY_Q], "protect": [KEY_E], "hurt_test": [KEY_H],
+			"attack_3": [KEY_C], "defend": [KEY_Q], "protect": [KEY_E], "interact": [KEY_F],
+			"hurt_test": [KEY_H],
 			"death_test": [KEY_T],
 		},
 		{
 			"move_left": [KEY_LEFT], "move_right": [KEY_RIGHT], "move_up": [KEY_UP], "move_down": [KEY_DOWN],
 			"jump": [KEY_KP_0], "run": [KEY_KP_5], "attack_1": [KEY_KP_1], "attack_2": [KEY_KP_2],
-			"attack_3": [KEY_KP_3], "defend": [KEY_KP_7], "protect": [KEY_KP_9],
+			"attack_3": [KEY_KP_3], "defend": [KEY_KP_7], "protect": [KEY_KP_9], "interact": [KEY_KP_ENTER],
 			"hurt_test": [KEY_KP_MULTIPLY], "death_test": [KEY_KP_SUBTRACT],
 		},
 		{
 			"move_left": [KEY_J], "move_right": [KEY_L], "move_up": [KEY_I], "move_down": [KEY_K],
 			"jump": [KEY_B], "run": [KEY_N], "attack_1": [KEY_U], "attack_2": [KEY_O],
-			"attack_3": [KEY_P], "defend": [KEY_SEMICOLON], "protect": [KEY_APOSTROPHE],
+			"attack_3": [KEY_P], "defend": [KEY_SEMICOLON], "protect": [KEY_APOSTROPHE], "interact": [KEY_H],
 			"hurt_test": [KEY_Y], "death_test": [KEY_M],
 		},
 	]
 	var layout: Dictionary = keyboard_layouts[player_slot]
 	var actions: Array[String] = [
 		"move_left", "move_right", "move_up", "move_down", "jump", "run",
-		"attack_1", "attack_2", "attack_3", "defend", "protect",
+		"attack_1", "attack_2", "attack_3", "defend", "protect", "interact",
 		"hurt_test", "death_test",
 	]
 	for action_name in actions:
 		var action := _action(action_name)
-		if not InputMap.has_action(action):
-			InputMap.add_action(action, MOVE_DEADZONE)
-		else:
-			InputMap.action_set_deadzone(action, MOVE_DEADZONE)
-		for keycode in layout.get(action_name, []):
-			var key_event := InputEventKey.new()
-			key_event.keycode = keycode
-			_add_event_once(action, key_event)
-
-func _add_event_once(action: StringName, event: InputEvent) -> void:
-	if not InputMap.action_has_event(action, event):
-		InputMap.action_add_event(action, event)
+		var keycodes: Array = layout.get(action_name, [])
+		if keycodes.is_empty():
+			continue
+		var key_event := InputEventKey.new()
+		key_event.keycode = keycodes[0]
+		SettingsManager.configure_action(action, key_event, MOVE_DEADZONE)
