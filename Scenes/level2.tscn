@@ -4,9 +4,9 @@
 [ext_resource type="Texture2D" uid="uid://4vpgysv37n24" path="res://Maps/Tilesetv3.png" id="4_y4dr7"]
 [ext_resource type="Texture2D" uid="uid://ciswtcwxbcaa6" path="res://Maps/2304.w026.n002.3514B.p1.3514.jpg" id="5_volcano"]
 [ext_resource type="Script" uid="uid://c5sv4gq5677vh" path="res://Scripts/level1.gd" id="6_level"]
-[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/emmraan-action-heavy-metal-loop-199587.mp3" id="7_level2_music"]
-[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
-[ext_resource type="AudioStreamMP3" uid="uid://ryw5kn2nplme" path="res://Sounds Effects/emand_edroff-victory-bell-success-fanfare-576275.mp3" id="victory_sound"]
+[ext_resource type="AudioStream" uid="uid://b2w0mdfrho53m" path="res://Sounds Effects/emmraan-action-heavy-metal-loop-199587.mp3" id="7_level2_music"]
+[ext_resource type="AudioStream" uid="uid://b3pdqvrlmk6ox" path="res://Sounds Effects/universfield-game-over-deep-male-voice-clip-352695.mp3" id="game_over_sound"]
+[ext_resource type="AudioStream" uid="uid://ryw5kn2nplme" path="res://Sounds Effects/emand_edroff-victory-bell-success-fanfare-576275.mp3" id="victory_sound"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_c5erv"]
 texture = ExtResource("4_y4dr7")
@@ -5555,9 +5555,10 @@ scale = Vector2(0.3, 0.3)
 texture = ExtResource("5_volcano")
 
 [node name="8BitPixelGraphicBlueSkyBackgroundWithCloudsVector2" type="Sprite2D" parent="." unique_id=268591608]
-position = Vector2(2819, 383)
+position = Vector2(3296, 383)
 scale = Vector2(0.3, 0.3)
 texture = ExtResource("5_volcano")
+flip_h = true
 
 [node name="TileMapLayer" type="TileMapLayer" parent="." unique_id=355453275]
 modulate = Color(1, 0.82, 0.68, 1)
@@ -5574,24 +5575,22 @@ shape = SubResource("FloorShape")
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=1107123699]
 
-[node name="Level2Music" type="AudioStreamPlayer" parent="."]
+[node name="Level2Music" type="AudioStreamPlayer" parent="." unique_id=1107600217]
 stream = ExtResource("7_level2_music")
 autoplay = true
 
-[node name="VictorySound" type="AudioStreamPlayer" parent="."]
+[node name="VictorySound" type="AudioStreamPlayer" parent="." unique_id=1531334397]
 process_mode = 3
 stream = ExtResource("victory_sound")
-autoplay = false
 
-[node name="GameOverSound" type="AudioStreamPlayer" parent="."]
+[node name="GameOverSound" type="AudioStreamPlayer" parent="." unique_id=410929445]
 stream = ExtResource("game_over_sound")
-autoplay = false
 
-[node name="GameOverUI" type="CanvasLayer" parent="."]
-visible = false
+[node name="GameOverUI" type="CanvasLayer" parent="." unique_id=1582402786]
 layer = 100
+visible = false
 
-[node name="GameOverControl" type="Control" parent="GameOverUI"]
+[node name="GameOverControl" type="Control" parent="GameOverUI" unique_id=504731069]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -5599,7 +5598,7 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="GameOverLabel" type="Label" parent="GameOverUI/GameOverControl"]
+[node name="GameOverLabel" type="Label" parent="GameOverUI/GameOverControl" unique_id=979085174]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
@@ -5612,12 +5611,12 @@ offset_right = 250.0
 offset_bottom = 20.0
 grow_horizontal = 2
 grow_vertical = 2
+theme_override_font_sizes/font_size = 72
 text = "GAME OVER"
 horizontal_alignment = 1
 vertical_alignment = 1
-theme_override_font_sizes/font_size = 72
 
-[node name="RestartButton" type="Button" parent="GameOverUI/GameOverControl"]
+[node name="RestartButton" type="Button" parent="GameOverUI/GameOverControl" unique_id=994354732]
 layout_mode = 1
 anchors_preset = 8
 anchor_left = 0.5
