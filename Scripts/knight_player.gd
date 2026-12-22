@@ -57,6 +57,7 @@ signal player_revived(player_slot: int)
 @onready var hit_sound: AudioStreamPlayer = $HitSound
 @onready var sword_hit_sound: AudioStreamPlayer = $SwordHitSound
 @onready var sword_clash_sound: AudioStreamPlayer = $SwordClashSound
+@onready var run_sound: AudioStreamPlayer2D = $RunSound
 
 var facing := 1.0
 var health := 6
@@ -86,6 +87,9 @@ func _ready() -> void:
 	sprite.animation_finished.connect(_on_animation_finished)
 	attack_hitbox.body_entered.connect(_on_attack_hitbox_body_entered)
 	attack_hitbox.set_deferred("monitoring", true)
+	var run_stream := run_sound.stream as AudioStreamMP3
+	if run_stream != null:
+		run_stream.loop = true
 	_play_animation(&"idle")
 
 
@@ -118,6 +122,7 @@ func _physics_process(delta: float) -> void:
 
 	if _is_dead:
 		move_and_slide()
+		_update_run_sound()
 		return
 
 	var move_direction := Input.get_axis(_action("move_left"), _action("move_right"))
@@ -149,6 +154,7 @@ func _physics_process(delta: float) -> void:
 			var attack_move_speed := RUN_SPEED if _action_pressed("run") else MOVE_SPEED
 			velocity.x = move_direction * attack_move_speed
 		move_and_slide()
+		_update_run_sound()
 		return
 
 	var wants_run := _action_pressed("run")
@@ -180,6 +186,15 @@ func _physics_process(delta: float) -> void:
 		_play_animation(&"walk")
 
 	move_and_slide()
+	_update_run_sound()
+
+
+func _update_run_sound() -> void:
+	if velocity.x != 0.0 and is_on_floor():
+		if not run_sound.playing:
+			run_sound.play()
+	else:
+		run_sound.stop()
 
 
 func take_damage(amount: int, source: Node2D = null) -> void:
@@ -229,6 +244,13 @@ func heal_half_heart() -> bool:
 		return false
 	health += 1
 	health_changed.emit(health, _maximum_health_units())
+	return true
+
+
+func take_one_heart_damage() -> bool:
+	if _is_dead:
+		return false
+	_apply_damage(HEALTH_UNITS_PER_HEART, null, true)
 	return true
 
 

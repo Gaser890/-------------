@@ -4,6 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://cmn6kjy3727lb" path="res://Maps/y1cVuL.png" id="2_lyd6k"]
 [ext_resource type="Script" uid="uid://c5sv4gq5677vh" path="res://Scripts/level1.gd" id="3_level"]
 [ext_resource type="Texture2D" uid="uid://4vpgysv37n24" path="res://Maps/Tilesetv3.png" id="4_y4dr7"]
+[ext_resource type="Script" path="res://Scripts/heart_zone.gd" id="5_heart_zone"]
 
 [sub_resource type="TileSetAtlasSource" id="TileSetAtlasSource_vly50"]
 texture = ExtResource("1_4hvuo")
@@ -8027,6 +8028,9 @@ size = Vector2(4096, 96)
 [sub_resource type="RectangleShape2D" id="Level1TransitionShape"]
 size = Vector2(96, 180)
 
+[sub_resource type="RectangleShape2D" id="Knight1HeartZoneShape"]
+size = Vector2(96, 80)
+
 [sub_resource type="GDScript" id="Level1TransitionScript"]
 script/source = "extends Area2D
 
@@ -8074,3 +8078,12 @@ script = SubResource("Level1TransitionScript")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Level1ToLevel2" unique_id=188728146]
 shape = SubResource("Level1TransitionShape")
+
+[node name="Knight1HeartZone" type="Area2D" parent="." unique_id=188728147]
+position = Vector2(995, 560)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("5_heart_zone")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Knight1HeartZone" unique_id=188728148]
+shape = SubResource("Knight1HeartZoneShape")

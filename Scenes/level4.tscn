@@ -5572,6 +5572,7 @@ texture = ExtResource("6_1ktle")
 position = Vector2(721.09875, 2.9802322e-06)
 scale = Vector2(1.311, 1)
 texture = ExtResource("6_1ktle")
+flip_h = true
 
 [node name="Sprite2D" type="Sprite2D" parent="Sprite2D/Sprite2D" unique_id=1409875827]
 position = Vector2(721.09875, 2.9802322e-06)
