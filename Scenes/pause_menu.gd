@@ -194,6 +194,12 @@ func _build_menu() -> void:
 	resume_button.pressed.connect(_set_open.bind(false))
 	buttons.add_child(resume_button)
 
+	var main_menu_button := Button.new()
+	main_menu_button.text = "RETURN TO MAIN MENU"
+	main_menu_button.custom_minimum_size = Vector2(220.0, 44.0)
+	main_menu_button.pressed.connect(_return_to_main_menu)
+	buttons.add_child(main_menu_button)
+
 
 func _set_open(open: bool) -> void:
 	_is_open = open
@@ -202,6 +208,16 @@ func _set_open(open: bool) -> void:
 	if open:
 		var first_button := _binding_buttons.values()[0] as Control
 		first_button.grab_focus()
+
+
+func _return_to_main_menu() -> void:
+	_waiting_action = &""
+	_waiting_controller_action = &""
+	_waiting_controller = false
+	get_tree().paused = false
+	var error := get_tree().change_scene_to_file("res://Scenes/main_menu.tscn")
+	if error != OK:
+		push_error("Could not return to the main menu: %s" % error_string(error))
 
 
 func _begin_rebinding(action: StringName) -> void:

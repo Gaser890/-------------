@@ -225,8 +225,7 @@ func _apply_damage(
 		return false
 	if is_instance_valid(source) and _is_safely_above(source):
 		return false
-	if is_instance_valid(source) and source.is_in_group("players"):
-		hit_sound.play()
+	hit_sound.play()
 	health = maxi(health - amount_units, 0)
 	_damage_cooldown = 0.8
 	health_changed.emit(health, _maximum_health_units())

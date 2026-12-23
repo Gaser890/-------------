@@ -1,7 +1,7 @@
 [gd_scene load_steps=5 format=3]
 
 [ext_resource type="Script" path="res://Scripts/enemy.gd" id="1_enemy"]
-[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/musicholder-sword-sound-260274.mp3" id="2_hit_sound"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/u_68csiaifb5-bulletimpact3-442719.mp3" id="2_hit_sound"]
 
 [sub_resource type="CapsuleShape2D" id="Capsule_enemy"]
 radius = 14.0

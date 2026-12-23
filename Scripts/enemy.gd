@@ -190,20 +190,32 @@ func _physics_process(delta: float) -> void:
 		velocity.y += GRAVITY * delta
 
 	_target = _find_target()
+	var level := get_parent()
+	if (
+		_target != null
+		and level.has_method("is_position_over_lava")
+		and bool(level.call("is_position_over_lava", _target.global_position))
+	):
+		_end_action()
+		velocity.x = 0.0
+		_play(&"idle")
+		_move_and_slide_avoiding_lava()
+		return
+
 	if _hit_reaction_timer > 0.0:
 		velocity.x = move_toward(velocity.x, 0.0, 900.0 * delta)
-		move_and_slide()
+		_move_and_slide_avoiding_lava()
 		return
 
 	if _action != Action.NONE:
 		_update_action(delta)
-		move_and_slide()
+		_move_and_slide_avoiding_lava()
 		return
 
 	if _target == null:
 		velocity.x = 0.0
 		_play(&"idle")
-		move_and_slide()
+		_move_and_slide_avoiding_lava()
 		return
 
 	_update_facing(_target)
@@ -213,13 +225,30 @@ func _physics_process(delta: float) -> void:
 		_jump_cooldown = 2.2
 		velocity.x = -_facing * float(_settings()["wizard_speed"]) if enemy_kind == EnemyKind.WIZARD else _facing * float(_settings()["wolf_speed"])
 		_play(&"jump", true)
-		move_and_slide()
+		_move_and_slide_avoiding_lava()
 		return
 
 	if enemy_kind == EnemyKind.WOLVRINE:
 		_update_wolvrine(distance)
 	else:
 		_update_wizard(distance)
+	_move_and_slide_avoiding_lava()
+
+
+func _move_and_slide_avoiding_lava() -> void:
+	if not is_zero_approx(velocity.x):
+		var level := get_parent()
+		var next_position := global_position + Vector2(signf(velocity.x) * 24.0, 0.0)
+		var currently_over_lava := (
+			level.has_method("is_position_over_lava")
+			and bool(level.call("is_position_over_lava", global_position))
+		)
+		if (
+			not currently_over_lava
+			and level.has_method("is_position_over_lava")
+			and bool(level.call("is_position_over_lava", next_position))
+		):
+			velocity.x = 0.0
 	move_and_slide()
 
 

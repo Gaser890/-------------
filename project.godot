@@ -13,7 +13,7 @@ config_version=5
 config/name="KNIGHT FIGHT"
 run/main_scene="res://Scenes/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
-config/icon="res://icon.svg"
+config/icon="res://Icon.png"
 
 [autoload]
 
@@ -21,6 +21,7 @@ SettingsManager="*res://Scripts/settings_manager.gd"
 
 [display]
 
+window/size/mode=3
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
 

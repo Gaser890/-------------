@@ -1,7 +1,7 @@
 [gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://Scripts/knight_player.gd" id="1_player"]
-[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/musicholder-sword-sound-260274.mp3" id="2_hit_sound"]
+[ext_resource type="AudioStreamMP3" path="res://Sounds Effects/u_68csiaifb5-bulletimpact3-442719.mp3" id="2_hit_sound"]
 [ext_resource type="AudioStreamMP3" path="res://Sounds Effects/musicholder-sword-sound-260274.mp3" id="3_sword_hit_sound"]
 [ext_resource type="AudioStreamMP3" path="res://Sounds Effects/dragon-studio-sword-clashhit-393837.mp3" id="4_sword_clash_sound"]
 [ext_resource type="AudioStreamMP3" path="res://Sounds Effects/freeeverythingxx-running-on-concrete-268478.mp3" id="5_run_sound"]

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://bij1itxy31vbb"
+path="res://.godot/imported/u_68csiaifb5-bulletimpact3-442719.mp3-3ad5c9ac9e25170886aec29e2e9e67b3.mp3str"
+
+[deps]
+
+source_file="res://Sounds Effects/u_68csiaifb5-bulletimpact3-442719.mp3"
+dest_files=["res://.godot/imported/u_68csiaifb5-bulletimpact3-442719.mp3-3ad5c9ac9e25170886aec29e2e9e67b3.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

@@ -274,6 +274,8 @@ func _is_enemy_spawn_position_clear(candidate_x: float) -> bool:
 	for player in _get_players():
 		if absf(player.global_position.x - candidate_x) < MIN_PLAYER_SPAWN_GAP:
 			return false
+	if is_position_over_lava(Vector2(candidate_x, 576.0)):
+		return false
 	for enemy in get_tree().get_nodes_in_group("enemies"):
 		if enemy is Node2D and absf(enemy.global_position.x - candidate_x) < MIN_ENEMY_SPAWN_GAP:
 			return false
@@ -284,6 +286,24 @@ func _is_enemy_spawn_position_clear(candidate_x: float) -> bool:
 		):
 			return false
 	return true
+
+
+func is_position_over_lava(world_position: Vector2) -> bool:
+	for x_offset in [-18.0, 0.0, 18.0]:
+		for y_offset in [-12.0, -30.0, -48.0, -66.0]:
+			var sample_position := world_position + Vector2(x_offset, y_offset)
+			var cell := map_layer.local_to_map(map_layer.to_local(sample_position))
+			if map_layer.get_cell_source_id(cell) != LAVA_TILE_SOURCE_ID:
+				continue
+			var atlas_coords := map_layer.get_cell_atlas_coords(cell)
+			if (
+				atlas_coords.x >= LAVA_TILE_ATLAS_MIN.x
+				and atlas_coords.x <= LAVA_TILE_ATLAS_MAX.x
+				and atlas_coords.y >= LAVA_TILE_ATLAS_MIN.y
+				and atlas_coords.y <= LAVA_TILE_ATLAS_MAX.y
+			):
+				return true
+	return false
 
 
 func _spawn_players() -> void:
