@@ -13,6 +13,10 @@ const PLATFORM_IMMUNITY_HEIGHT := 16.0
 const HURT_ANIMATION_DURATION := 0.25
 const MOVE_DEADZONE := 0.55
 const R2_TRIGGER_THRESHOLD := 0.5
+const CONTROLLER_ACTIONS := [
+	"move_left", "move_right", "move_up", "move_down", "jump", "run",
+	"attack_1", "attack_2", "attack_3", "defend", "protect", "interact",
+]
 
 const ANIMATIONS := {
 	"idle": {"sheet": "Idle", "frames": 4, "speed": 6.0, "loop": true},
@@ -30,8 +34,8 @@ const ANIMATIONS := {
 }
 const LIGHTNING_MAGE_ANIMATIONS := {
 	"idle": {"sheet": "Idle", "frames": 7, "speed": 6.0, "loop": true, "frame_width": 128},
-	"walk": {"sheet": "Walk", "frames": 7, "speed": 9.0, "loop": true, "align_x": true, "frame_width": 128},
-	"run": {"sheet": "Run", "frames": 8, "speed": 12.0, "loop": true, "align_x": true, "frame_width": 128},
+	"walk": {"sheet": "Walk", "frames": 7, "speed": 9.0, "loop": true, "frame_width": 128},
+	"run": {"sheet": "Run", "frames": 8, "speed": 12.0, "loop": true, "frame_width": 128},
 	"run_attack": {"sheet": "Attack_1", "frames": 10, "speed": 10.0, "loop": false, "frame_width": 128},
 	"attack_1": {"sheet": "Attack_1", "frames": 10, "speed": 10.0, "loop": false, "frame_width": 128},
 	"attack_2": {"sheet": "Attack_2", "frames": 4, "speed": 10.0, "loop": false, "frame_width": 128},
@@ -69,9 +73,10 @@ var _attack_time_left := 0.0
 var _hurt_animation_time_left := 0.0
 var _damage_cooldown := 0.0
 var _joypad_device := -1
-var _joypad_center := 0.0
 var _pending_joypad_just_pressed: Array[int] = []
 var _joypad_just_pressed: Array[int] = []
+var _controller_axis_was_pressed: Dictionary = {}
+var _controller_axis_just_pressed: Dictionary = {}
 
 
 func _ready() -> void:
@@ -96,6 +101,7 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	_joypad_just_pressed = _pending_joypad_just_pressed.duplicate()
 	_pending_joypad_just_pressed.clear()
+	_update_controller_axis_just_pressed()
 	_damage_cooldown = maxf(_damage_cooldown - delta, 0.0)
 	_hurt_animation_time_left = maxf(_hurt_animation_time_left - delta, 0.0)
 
@@ -335,11 +341,10 @@ func _action(action_name: String) -> StringName:
 func _get_joystick_direction() -> float:
 	if _joypad_device < 0:
 		return 0.0
-	var axis_value := Input.get_joy_axis(_joypad_device, JOY_AXIS_LEFT_X) - _joypad_center
-	if Input.is_joy_button_pressed(_joypad_device, JOY_BUTTON_DPAD_LEFT):
-		axis_value -= 1.0
-	if Input.is_joy_button_pressed(_joypad_device, JOY_BUTTON_DPAD_RIGHT):
-		axis_value += 1.0
+	var axis_value := (
+		_controller_action_axis_value("move_right")
+		- _controller_action_axis_value("move_left")
+	)
 	return clampf(axis_value, -1.0, 1.0) if absf(axis_value) >= MOVE_DEADZONE else 0.0
 
 
@@ -353,10 +358,8 @@ func _select_joypad() -> void:
 
 	if player_slot >= available_joypads.size():
 		_joypad_device = -1
-		_joypad_center = 0.0
 		return
 	_joypad_device = available_joypads[player_slot]
-	_joypad_center = 0.0
 
 
 func _on_joy_connection_changed(_device: int, _connected: bool) -> void:
@@ -372,44 +375,73 @@ func _input(event: InputEvent) -> void:
 func _action_just_pressed(action_name: String) -> bool:
 	if Input.is_action_just_pressed(_action(action_name)):
 		return true
-	var button := _joypad_button_for_action(action_name)
-	return _joypad_device >= 0 and button >= 0 and _joypad_just_pressed.has(button)
+	var controller_action := StringName(action_name)
+	if (
+		_joypad_device < 0
+		or not SettingsManager.has_controller_binding(controller_action)
+	):
+		return false
+	if _controller_axis_just_pressed.has(controller_action):
+		return true
+	var binding := SettingsManager.get_controller_binding(controller_action)
+	return (
+		binding is InputEventJoypadButton
+		and _joypad_just_pressed.has((binding as InputEventJoypadButton).button_index)
+	)
+
+
+func _update_controller_axis_just_pressed() -> void:
+	_controller_axis_just_pressed.clear()
+	for action_name in CONTROLLER_ACTIONS:
+		var action := StringName(action_name)
+		var binding := SettingsManager.get_controller_binding(action)
+		var is_pressed := (
+			binding is InputEventJoypadMotion
+			and _controller_action_pressed(action_name)
+		)
+		if is_pressed and not bool(_controller_axis_was_pressed.get(action, false)):
+			_controller_axis_just_pressed[action] = true
+		_controller_axis_was_pressed[action] = is_pressed
 
 
 func _action_pressed(action_name: String) -> bool:
 	if Input.is_action_pressed(_action(action_name)):
 		return true
+	return _controller_action_pressed(action_name)
+
+
+func _controller_action_pressed(action_name: String) -> bool:
+	return _controller_action_axis_value(action_name) > 0.0
+
+
+func _controller_action_axis_value(action_name: String) -> float:
 	if (
-		action_name == "run"
-		and _joypad_device >= 0
-		and Input.get_joy_axis(_joypad_device, JOY_AXIS_TRIGGER_RIGHT) > R2_TRIGGER_THRESHOLD
+		_joypad_device < 0
+		or not SettingsManager.has_controller_binding(StringName(action_name))
 	):
-		return true
-	var button := _joypad_button_for_action(action_name)
-	return _joypad_device >= 0 and button >= 0 and Input.is_joy_button_pressed(_joypad_device, button)
-
-
-func _joypad_button_for_action(action_name: String) -> int:
-	match action_name:
-		"move_up":
-			return JOY_BUTTON_DPAD_UP
-		"move_down":
-			return JOY_BUTTON_DPAD_DOWN
-		"jump":
-			return JOY_BUTTON_A
-		"run":
-			return JOY_BUTTON_LEFT_STICK
-		"attack_1":
-			return JOY_BUTTON_X
-		"attack_2":
-			return JOY_BUTTON_Y
-		"attack_3":
-			return JOY_BUTTON_B
-		"defend":
-			return JOY_BUTTON_LEFT_SHOULDER
-		"protect":
-			return JOY_BUTTON_RIGHT_SHOULDER
-	return -1
+		return 0.0
+	var binding := SettingsManager.get_controller_binding(StringName(action_name))
+	if binding is InputEventJoypadButton:
+		return (
+			1.0
+			if Input.is_joy_button_pressed(
+				_joypad_device, (binding as InputEventJoypadButton).button_index
+			)
+			else 0.0
+		)
+	if binding is InputEventJoypadMotion:
+		var motion_binding := binding as InputEventJoypadMotion
+		var axis_value := Input.get_joy_axis(_joypad_device, motion_binding.axis) * signf(
+			motion_binding.axis_value
+		)
+		var threshold := (
+			R2_TRIGGER_THRESHOLD
+			if motion_binding.axis == JOY_AXIS_TRIGGER_LEFT
+			or motion_binding.axis == JOY_AXIS_TRIGGER_RIGHT
+			else MOVE_DEADZONE
+		)
+		return axis_value if axis_value >= threshold else 0.0
+	return 0.0
 
 
 func _build_animations() -> void:
@@ -542,6 +574,10 @@ func _configure_inputs() -> void:
 		"attack_1", "attack_2", "attack_3", "defend", "protect", "interact",
 		"hurt_test", "death_test",
 	]
+	for action_name in CONTROLLER_ACTIONS:
+		SettingsManager.configure_controller_binding(
+			StringName(action_name), _default_controller_binding(action_name)
+		)
 	for action_name in actions:
 		var action := _action(action_name)
 		var keycodes: Array = layout.get(action_name, [])
@@ -550,3 +586,46 @@ func _configure_inputs() -> void:
 		var key_event := InputEventKey.new()
 		key_event.keycode = keycodes[0]
 		SettingsManager.configure_action(action, key_event, MOVE_DEADZONE)
+
+
+func _default_controller_binding(action_name: String) -> InputEvent:
+	match action_name:
+		"move_left":
+			return _joypad_motion_binding(JOY_AXIS_LEFT_X, -1.0)
+		"move_right":
+			return _joypad_motion_binding(JOY_AXIS_LEFT_X, 1.0)
+		"move_up":
+			return _joypad_motion_binding(JOY_AXIS_LEFT_Y, -1.0)
+		"move_down":
+			return _joypad_motion_binding(JOY_AXIS_LEFT_Y, 1.0)
+		"jump":
+			return _joypad_button_binding(JOY_BUTTON_A)
+		"run":
+			return _joypad_motion_binding(JOY_AXIS_TRIGGER_RIGHT, 1.0)
+		"attack_1":
+			return _joypad_button_binding(JOY_BUTTON_X)
+		"attack_2":
+			return _joypad_button_binding(JOY_BUTTON_Y)
+		"attack_3":
+			return _joypad_button_binding(JOY_BUTTON_B)
+		"defend":
+			return _joypad_button_binding(JOY_BUTTON_LEFT_SHOULDER)
+		"protect":
+			return _joypad_button_binding(JOY_BUTTON_RIGHT_SHOULDER)
+		"interact":
+			return _joypad_button_binding(JOY_BUTTON_START)
+	push_error("No default controller binding for action: %s" % action_name)
+	return InputEventJoypadButton.new()
+
+
+func _joypad_motion_binding(axis: int, axis_value: float) -> InputEventJoypadMotion:
+	var event := InputEventJoypadMotion.new()
+	event.axis = axis as JoyAxis
+	event.axis_value = axis_value
+	return event
+
+
+func _joypad_button_binding(button_index: int) -> InputEventJoypadButton:
+	var event := InputEventJoypadButton.new()
+	event.button_index = button_index as JoyButton
+	return event

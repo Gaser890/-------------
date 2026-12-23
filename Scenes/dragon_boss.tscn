@@ -1,0 +1,48 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://Scripts/dragon_boss.gd" id="1_dragon_boss"]
+
+[sub_resource type="CircleShape2D" id="BossBody"]
+radius = 78.0
+
+[sub_resource type="CapsuleShape2D" id="BreathShape"]
+radius = 68.0
+height = 540.0
+
+[sub_resource type="CircleShape2D" id="BurstShape"]
+radius = 220.0
+
+[sub_resource type="CircleShape2D" id="EmberShape"]
+radius = 150.0
+
+[node name="DragonBoss" type="CharacterBody2D"]
+scale = Vector2(0.5, 0.5)
+collision_layer = 0
+collision_mask = 0
+script = ExtResource("1_dragon_boss")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+texture_filter = 1
+
+[node name="BodyCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, 68)
+shape = SubResource("BossBody")
+disabled = true
+
+[node name="AttackArea" type="Area2D" parent="."]
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+monitorable = false
+
+[node name="BreathShape" type="CollisionShape2D" parent="AttackArea"]
+shape = SubResource("BreathShape")
+disabled = true
+
+[node name="BurstShape" type="CollisionShape2D" parent="AttackArea"]
+shape = SubResource("BurstShape")
+disabled = true
+
+[node name="EmberShape" type="CollisionShape2D" parent="AttackArea"]
+shape = SubResource("EmberShape")
+disabled = true

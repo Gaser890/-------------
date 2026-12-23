@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dj6fpsopmf878"
-path="res://.godot/imported/a_clean_high_resolution_pixel_art_sprite_sheet_im.png-8d42db7555ac105e1085ad72a21fa270.ctex"
+uid="uid://ycsrhhqv2e4m"
+path="res://.godot/imported/Red-Gold Dragon Walk Cycle Sprite Sheet.png-8c0207ccecfe6323e35b2b2c3b887f88.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Final boss/Final boss/a_clean_high_resolution_pixel_art_sprite_sheet_im.png"
-dest_files=["res://.godot/imported/a_clean_high_resolution_pixel_art_sprite_sheet_im.png-8d42db7555ac105e1085ad72a21fa270.ctex"]
+source_file="res://Final boss/Red-Gold Dragon Walk Cycle Sprite Sheet.png"
+dest_files=["res://.godot/imported/Red-Gold Dragon Walk Cycle Sprite Sheet.png-8c0207ccecfe6323e35b2b2c3b887f88.ctex"]
 
 [params]
 

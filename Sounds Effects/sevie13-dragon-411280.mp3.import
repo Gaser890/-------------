@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cly8tg4fp0oc4"
+path="res://.godot/imported/sevie13-dragon-411280.mp3-3a4cd166102fd9d68624b8207a754dc6.mp3str"
+
+[deps]
+
+source_file="res://Sounds Effects/sevie13-dragon-411280.mp3"
+dest_files=["res://.godot/imported/sevie13-dragon-411280.mp3-3a4cd166102fd9d68624b8207a754dc6.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

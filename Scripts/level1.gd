@@ -84,6 +84,8 @@ var _empty_heart_halves: Array[Texture2D] = []
 var _spike_tile_bounds: Array[Rect2] = []
 var _next_enemy_encounter := 0
 var _defeated_enemy_count := 0
+var _spawned_enemy_count := 0
+var _final_boss_activated := false
 var _win_message_shown := false
 var is_dead := false
 var _game_over_player_slots: Dictionary = {}
@@ -109,6 +111,8 @@ func _ready() -> void:
 		_create_lava_hazard()
 		map_layer.erase_cell(ROCK_TILE_COORDS)
 	_setup_camera()
+	if level_number >= 4:
+		_connect_final_boss()
 	var initial_enemy := INITIAL_ENEMY.duplicate()
 	initial_enemy["x"] = initial_enemy_spawn_x
 	_spawn_enemy(initial_enemy)
@@ -137,6 +141,7 @@ func _update_enemy_encounters(_delta: float) -> void:
 		return
 	_spawn_enemy(encounter)
 	_next_enemy_encounter += 1
+	_activate_final_boss_if_ready()
 
 
 func _spawn_enemy(enemy_data: Dictionary) -> void:
@@ -160,13 +165,51 @@ func _spawn_enemy(enemy_data: Dictionary) -> void:
 	enemy.connect("died", _on_enemy_died)
 	enemy.position = Vector2(spawn_x, 576.0)
 	add_child(enemy)
+	_spawned_enemy_count += 1
+
+
+func _connect_final_boss() -> void:
+	var final_boss := get_node_or_null("FinalBoss")
+	if final_boss == null:
+		push_error("FinalBoss instance is missing from this stage.")
+		return
+	if not final_boss.has_signal("died"):
+		push_error("FinalBoss scene must provide a died signal.")
+		return
+	if not final_boss.has_method("activate"):
+		push_error("FinalBoss scene must provide an activate method.")
+		return
+	final_boss.connect("died", _on_final_boss_died)
 
 
 func _on_enemy_died(_world_position: Vector2) -> void:
 	_defeated_enemy_count += 1
 	_heal_players_after_enemy_death()
+	if level_number >= 4:
+		_activate_final_boss_if_ready()
+		return
 	if _defeated_enemy_count >= TOTAL_ENEMY_COUNT:
 		_handle_level_cleared()
+
+
+func _activate_final_boss_if_ready() -> void:
+	if (
+		level_number < 4
+		or _final_boss_activated
+		or _next_enemy_encounter < ENEMY_ENCOUNTERS.size()
+		or _defeated_enemy_count < _spawned_enemy_count
+	):
+		return
+	var final_boss := get_node_or_null("FinalBoss")
+	if final_boss == null:
+		push_error("FinalBoss instance is missing from this stage.")
+		return
+	_final_boss_activated = true
+	final_boss.call("activate")
+
+
+func _on_final_boss_died(_world_position: Vector2) -> void:
+	_handle_level_cleared()
 
 
 func _heal_players_after_enemy_death() -> void:
@@ -265,7 +308,7 @@ func _show_game_over_prompt(player_slot: int) -> void:
 		return
 	is_dead = true
 
-	for music_name in ["Level1Music", "Level2Music", "Level3Music", "Level4Music"]:
+	for music_name in ["Level1Music", "Level2Music", "Level3Music", "Level4Music", "Level5Music"]:
 		var music := get_node_or_null(music_name) as AudioStreamPlayer
 		if music != null:
 			music.stop()
@@ -326,10 +369,21 @@ func _configure_victory_audio() -> void:
 
 func _configure_level_music() -> void:
 	var level_music := _get_level_music()
-	if level_music != null:
-		level_music.volume_db = -8.0
-		if not level_music.playing:
-			level_music.play()
+	for music_name in ["Level1Music", "Level2Music", "Level3Music", "Level4Music", "Level5Music"]:
+		var music := get_node_or_null(music_name) as AudioStreamPlayer
+		if music != null:
+			music.stop()
+	if level_music == null:
+		return
+	level_music.bus = "Master"
+	level_music.volume_db = -8.0
+	if level_music.name == "Level5Music":
+		var music_stream := level_music.stream as AudioStreamMP3
+		if music_stream == null:
+			push_error("Level5Music stream must be an MP3.")
+			return
+		music_stream.loop = true
+	level_music.play()
 
 
 func _configure_transition_portal() -> void:
@@ -418,7 +472,7 @@ func _enable_transition_portal() -> void:
 
 
 func _get_level_music() -> AudioStreamPlayer:
-	for music_name in ["Level1Music", "Level2Music", "Level3Music", "Level4Music"]:
+	for music_name in ["Level1Music", "Level2Music", "Level3Music", "Level4Music", "Level5Music"]:
 		var music := get_node_or_null(music_name) as AudioStreamPlayer
 		if music != null:
 			return music
